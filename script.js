@@ -207,6 +207,72 @@ function formatArabicDate(iso) {
   }
 }
 
+const datePickerDay = document.getElementById("appointmentDay");
+const datePickerMonth = document.getElementById("appointmentMonth");
+const datePickerYear = document.getElementById("appointmentYear");
+
+function pad2(value) {
+  return String(value).padStart(2, "0");
+}
+
+function applyPickerValue() {
+  if (!appointmentDateInput || !datePickerDay || !datePickerMonth || !datePickerYear) return;
+  const year = Number(datePickerYear.value);
+  const month = Number(datePickerMonth.value);
+  const chosenDay = Number(datePickerDay.value);
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const day = Math.min(chosenDay, daysInMonth);
+  if (day !== chosenDay) datePickerDay.value = String(day);
+  let iso = `${year}-${pad2(month)}-${pad2(day)}`;
+  const todayIso = window.ClinicStore?.getTodayLocalDate ? window.ClinicStore.getTodayLocalDate() : "";
+  if (todayIso && iso < todayIso) {
+    const [ty, tm, td] = todayIso.split("-").map(Number);
+    datePickerYear.value = String(ty);
+    datePickerMonth.value = String(tm);
+    datePickerDay.value = String(td);
+    iso = todayIso;
+  }
+  appointmentDateInput.value = iso;
+  renderAvailableSlots();
+  updateDatePreview();
+}
+
+function setPickerFromIso(iso) {
+  const match = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return;
+  datePickerYear.value = String(Number(match[1]));
+  datePickerMonth.value = String(Number(match[2]));
+  datePickerDay.value = String(Number(match[3]));
+  applyPickerValue();
+}
+
+function initDatePicker() {
+  if (!datePickerDay || !datePickerMonth || !datePickerYear) return;
+  const todayIso = window.ClinicStore?.getTodayLocalDate
+    ? window.ClinicStore.getTodayLocalDate()
+    : new Date().toISOString().slice(0, 10);
+  const baseYear = Number(String(todayIso).slice(0, 4)) || new Date().getFullYear();
+  const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  datePickerDay.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
+  datePickerMonth.innerHTML = monthNames
+    .map((name, index) => `<option value="${index + 1}">${index + 1} — ${name}</option>`)
+    .join("");
+  datePickerYear.innerHTML = [0, 1, 2, 3]
+    .map((offset) => `<option value="${baseYear + offset}">${baseYear + offset}</option>`)
+    .join("");
+  [datePickerDay, datePickerMonth, datePickerYear].forEach((select) => {
+    select.addEventListener("change", () => {
+      if (dateErrorMsg) dateErrorMsg.hidden = true;
+      appointmentDateInput?.classList.remove("input-error");
+      if (preferredTimeSelect) preferredTimeSelect.value = "";
+      if (slotErrorMsg) slotErrorMsg.hidden = true;
+      applyPickerValue();
+      if (typeof hideSummaryErrorIfClean === "function") hideSummaryErrorIfClean();
+    });
+  });
+  setPickerFromIso(todayIso);
+}
+
 function updateDatePreview() {
   if (!datePreviewEl) return;
   const iso = normalizeAppointmentDate(appointmentDateInput?.value || "");
@@ -338,6 +404,7 @@ function syncBranchOptions() {
 
 syncBranchOptions();
 renderAvailableSlots();
+initDatePicker();
 updateDatePreview();
 
 const nameErrorMsg = document.getElementById("nameErrorMsg");
