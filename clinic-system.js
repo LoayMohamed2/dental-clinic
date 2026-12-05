@@ -122,7 +122,7 @@ function findPatientByPhone(phone = "") {
 }
 
 function updateDocumentTitle() {
-  const pendingCount = (state.bookings || []).filter((b) => b.status !== "confirmed").length;
+  const pendingCount = (state.bookings || []).filter((b) => b.status !== "confirmed" && !b.doneAt).length;
   document.title = pendingCount > 0 ? `(${pendingCount}) حجز جديد | ${DEFAULT_PAGE_TITLE}` : DEFAULT_PAGE_TITLE;
 }
 
@@ -265,7 +265,7 @@ bannerEnableNotifyBtn?.addEventListener("click", () => {
 
 function renderStats() {
   const bookings = state.bookings || [];
-  const pendingCount = bookings.filter((b) => b.status !== "confirmed").length;
+  const pendingCount = bookings.filter((b) => b.status !== "confirmed" && !b.doneAt).length;
   const totalVisits = state.patients.reduce((acc, p) => acc + p.visits.length, 0);
   const upcomingCount = state.patients.filter((p) => p.nextPlan?.action).length;
   if (statBookings) statBookings.textContent = pendingCount;
@@ -378,85 +378,27 @@ function formatArabicDayLabel(dateStr, todayStr, tomorrowStr) {
   return base;
 }
 
-function renderBookings() {
-  if (!bookingsListEl) return;
-  const allBookings = state.bookings || [];
-  const pendingCount = allBookings.filter((b) => b.status !== "confirmed").length;
+function bookingCardHtml(b) {
+  const isConfirmed = b.status === "confirmed";
+  const existingPatient =
+    (b.patientId && state.patients.find((p) => p.id === b.patientId)) ||
+    findPatientByPhone(b.phone);
+  const bookingDateLabel = b.appointmentDate || (b.createdAt ? b.createdAt.slice(0, 10) : "غير محدد");
+  const waConfirmLines = [
+    `مرحباً أ/ ${b.name} 👋`,
+    "تم استلام طلب حجزك في عيادة د. مصطفى محمد:",
+    `• الفرع: ${b.branch}`,
+    `• التاريخ: ${bookingDateLabel}`,
+    `• الموعد: ${b.preferredTime || "غير محدد"}`,
+    `• الخدمة: ${b.service}`,
+    "سعداء بخدمتك وفي انتظار تشريفك!",
+  ];
+  const waConfirmHref = `https://wa.me/${formatWaPhone(b.phone)}?text=${encodeURIComponent(
+    waConfirmLines.join("\n")
+  )}`;
 
-  if (pendingBookingsBadge) {
-    pendingBookingsBadge.textContent = `${pendingCount} جديد`;
-    pendingBookingsBadge.classList.toggle("is-zero", pendingCount === 0);
-  }
-
-  bookingFilterPills?.querySelectorAll("[data-booking-filter]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.bookingFilter === activeBookingFilter);
-  });
-
-  const filtered = allBookings.filter((b) => {
-    const matchesBranch = activeBranchFilter === "all" || b.branch === activeBranchFilter;
-    const isConfirmed = b.status === "confirmed";
-    const matchesStatus =
-      activeBookingFilter === "all" ||
-      (activeBookingFilter === "pending" && !isConfirmed) ||
-      (activeBookingFilter === "confirmed" && isConfirmed);
-    return matchesBranch && matchesStatus;
-  });
-
-  if (!filtered.length) {
-    bookingsListEl.innerHTML = `<div class="sys-empty-state" style="padding:1.5rem 1rem;"><p>لا توجد طلبات حجز في هذا التصنيف حالياً. أي حجز جديد من صفحة المرضى هيظهر هنا تلقائياً.</p></div>`;
-    return;
-  }
-
-  const todayStr = getTodayLocalDate();
-  const tomorrowStr = (() => {
-    const d = new Date(`${todayStr}T00:00:00`);
-    d.setDate(d.getDate() + 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  })();
-  const upcoming = filtered
-    .filter((b) => !b.appointmentDate || b.appointmentDate >= todayStr)
-    .sort((a, b) => bookingSortKey(a).localeCompare(bookingSortKey(b)));
-  const pastBookings = filtered
-    .filter((b) => b.appointmentDate && b.appointmentDate < todayStr)
-    .sort((a, b) => bookingSortKey(b).localeCompare(bookingSortKey(a)));
-  const orderedBookings = [...upcoming, ...pastBookings];
-  const firstPastId = pastBookings.length ? pastBookings[0].id : null;
-  let lastDayKey = null;
-
-  bookingsListEl.innerHTML = orderedBookings
-    .map((b) => {
-      const dayKey = b.appointmentDate || "";
-      const dayCount = orderedBookings.filter((x) => (x.appointmentDate || "") === dayKey).length;
-      const dayHeader =
-        dayKey !== lastDayKey
-          ? `<div class="sys-day-header"><strong>${escapeHtml(
-              formatArabicDayLabel(dayKey, todayStr, tomorrowStr)
-            )}</strong><span>${dayCount} ${dayCount === 1 ? "موعد" : "مواعيد"}</span></div>`
-          : "";
-      const pastHeader = b.id === firstPastId ? `<div class="sys-day-header sys-day-header-past"><strong>مواعيد سابقة</strong><span>${pastBookings.length}</span></div>` : "";
-      lastDayKey = dayKey;
-      const isConfirmed = b.status === "confirmed";
-      const existingPatient =
-        (b.patientId && state.patients.find((p) => p.id === b.patientId)) ||
-        findPatientByPhone(b.phone);
-
-      const bookingDateLabel = b.appointmentDate || (b.createdAt ? b.createdAt.slice(0, 10) : "غير محدد");
-      const waConfirmLines = [
-        `مرحباً أ/ ${b.name} 👋`,
-        `تم استلام طلب حجزك في عيادة د. مصطفى محمد:`,
-        `• الفرع: ${b.branch}`,
-        `• التاريخ: ${bookingDateLabel}`,
-        `• الموعد: ${b.preferredTime || "غير محدد"}`,
-        `• الخدمة: ${b.service}`,
-        `سعداء بخدمتك وفي انتظار تشريفك!`,
-      ];
-      const waConfirmHref = `https://wa.me/${formatWaPhone(b.phone)}?text=${encodeURIComponent(
-        waConfirmLines.join("\n")
-      )}`;
-
-      return `
-        ${pastHeader}${dayHeader}
-        <article class="sys-booking-item ${isConfirmed ? "confirmed" : ""}">
+  return `
+        <article class="sys-booking-item ${isConfirmed ? "confirmed" : ""} ${b.doneAt ? "is-done" : ""}">
           <div class="sys-booking-info">
             <div class="sys-booking-time-chip">🕒 ${escapeHtml(b.preferredTime || "بدون ميعاد")}</div>
             <div class="sys-booking-top">
@@ -470,6 +412,7 @@ function renderBookings() {
                   ? `<span class="sys-known-badge">ملف مسجل</span>`
                   : `<span class="sys-known-badge">مريض جديد</span>`
               }
+              ${b.doneAt ? `<span class="sys-done-badge">✅ تم الكشف</span>` : ""}
             </div>
             <div class="sys-booking-meta">
               <span>📱 <span dir="ltr">${escapeHtml(b.phone)}</span></span>
@@ -490,12 +433,30 @@ function renderBookings() {
             <a href="${waConfirmHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">
               📲 واتساب
             </a>
+            ${
+              b.doneAt
+                ? `<button type="button" class="btn btn-outline btn-sm" data-undone-booking="${escapeHtml(b.id)}">↩️ إرجاع للمواعيد</button>`
+                : `<button type="button" class="btn btn-done btn-sm" data-done-booking="${escapeHtml(b.id)}">✅ تم الكشف</button>`
+            }
           </div>
         </article>
       `;
-    })
-    .join("");
+}
 
+function setBookingDone(bookingId, isDone) {
+  const booking = (state.bookings || []).find((b) => b.id === bookingId);
+  if (!booking) return;
+  booking.doneAt = isDone ? new Date().toISOString() : null;
+  saveState(isDone ? "booking_done" : "booking_undone", { bookingId });
+  renderAll();
+  showLiveBookingToast(
+    isDone
+      ? `✅ تم تسجيل زيارة ${booking.name}، والموعد اتنقل لقسم «المواعيد المنتهية».`
+      : `↩️ رجعنا موعد ${booking.name} لقائمة المواعيد.`
+  );
+}
+
+function bindBookingCardActions() {
   bookingsListEl.querySelectorAll("[data-open-booking-patient]").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedPatientId = btn.dataset.openBookingPatient;
@@ -504,7 +465,100 @@ function renderBookings() {
       patientDetailArea?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   });
+  bookingsListEl.querySelectorAll("[data-done-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => setBookingDone(btn.dataset.doneBooking, true));
+  });
+  bookingsListEl.querySelectorAll("[data-undone-booking]").forEach((btn) => {
+    btn.addEventListener("click", () => setBookingDone(btn.dataset.undoneBooking, false));
+  });
+}
 
+function renderBookings() {
+  if (!bookingsListEl) return;
+  const allBookings = state.bookings || [];
+  const pendingCount = allBookings.filter((b) => b.status !== "confirmed" && !b.doneAt).length;
+
+  if (pendingBookingsBadge) {
+    pendingBookingsBadge.textContent = `${pendingCount} جديد`;
+    pendingBookingsBadge.classList.toggle("is-zero", pendingCount === 0);
+  }
+
+  bookingFilterPills?.querySelectorAll("[data-booking-filter]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.bookingFilter === activeBookingFilter);
+  });
+
+  const matchesBranch = (b) => activeBranchFilter === "all" || b.branch === activeBranchFilter;
+  const filtered = allBookings.filter((b) => {
+    const isConfirmed = b.status === "confirmed";
+    const matchesStatus =
+      activeBookingFilter === "all" ||
+      (activeBookingFilter === "pending" && !isConfirmed) ||
+      (activeBookingFilter === "confirmed" && isConfirmed);
+    return matchesBranch(b) && matchesStatus;
+  });
+
+  const activeBookings = filtered.filter((b) => !b.doneAt);
+  const doneBookings = allBookings
+    .filter((b) => b.doneAt && matchesBranch(b))
+    .sort((a, b) => bookingSortKey(b).localeCompare(bookingSortKey(a)));
+
+  if (!activeBookings.length && !doneBookings.length) {
+    bookingsListEl.innerHTML = `<div class="sys-empty-state" style="padding:1.5rem 1rem;"><p>لا توجد طلبات حجز في هذا التصنيف حالياً. أي حجز جديد من صفحة المرضى هيظهر هنا تلقائياً.</p></div>`;
+    return;
+  }
+
+  const todayStr = getTodayLocalDate();
+  const tomorrowStr = (() => {
+    const d = new Date(`${todayStr}T00:00:00`);
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  })();
+  const upcoming = activeBookings
+    .filter((b) => !b.appointmentDate || b.appointmentDate >= todayStr)
+    .sort((a, b) => bookingSortKey(a).localeCompare(bookingSortKey(b)));
+  const pastBookings = activeBookings
+    .filter((b) => b.appointmentDate && b.appointmentDate < todayStr)
+    .sort((a, b) => bookingSortKey(b).localeCompare(bookingSortKey(a)));
+  const orderedBookings = [...upcoming, ...pastBookings];
+  const firstPastId = pastBookings.length ? pastBookings[0].id : null;
+  let lastDayKey = null;
+
+  const activeHtml = orderedBookings
+    .map((b) => {
+      const dayKey = b.appointmentDate || "";
+      const dayCount = orderedBookings.filter((x) => (x.appointmentDate || "") === dayKey).length;
+      const dayHeader =
+        dayKey !== lastDayKey
+          ? `<div class="sys-day-header"><strong>${escapeHtml(
+              formatArabicDayLabel(dayKey, todayStr, tomorrowStr)
+            )}</strong><span>${dayCount} ${dayCount === 1 ? "موعد" : "مواعيد"}</span></div>`
+          : "";
+      const pastHeader =
+        b.id === firstPastId
+          ? `<div class="sys-day-header sys-day-header-past"><strong>مواعيد سابقة</strong><span>${pastBookings.length}</span></div>`
+          : "";
+      lastDayKey = dayKey;
+      return `${pastHeader}${dayHeader}${bookingCardHtml(b)}`;
+    })
+    .join("");
+
+  const doneHtml = doneBookings.length
+    ? `<details class="sys-done-bookings">
+        <summary>✅ المواعيد المنتهية <span class="sys-done-count">${doneBookings.length}</span></summary>
+        <div class="sys-done-list">${doneBookings.map((b) => bookingCardHtml(b)).join("")}</div>
+      </details>`
+    : "";
+
+  bookingsListEl.innerHTML = `
+    ${
+      orderedBookings.length
+        ? activeHtml
+        : `<div class="sys-empty-state" style="padding:1.2rem 1rem;"><p>مفيش مواعيد جاية. كل المواعيد اللي خلصت موجودة تحت في «المواعيد المنتهية».</p></div>`
+    }
+    ${doneHtml}
+  `;
+
+  bindBookingCardActions();
 }
 
 function renderBranches() {
