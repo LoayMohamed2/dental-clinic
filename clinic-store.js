@@ -303,21 +303,30 @@
 
     syncInFlight = (async () => {
       try {
+        // الطبيب (مسجل الدخول) بيقرأ كل البيانات. الزائر بيشوف المواعيد المحجوزة فقط
+        // من غير أسماء أو أرقام مرضى — عن طريق view عام آمن.
+        const isDoctor = Boolean(getDoctorAccessToken());
+        const bookingsPath = isDoctor
+          ? "clinic_bookings?select=*&order=created_at.desc"
+          : "clinic_busy_slots?select=branch,appointment_date,preferred_time,status";
+
         const [bookingsRes, metaRes] = await Promise.all([
-          global.fetch(getSupabaseEndpoint("clinic_bookings?select=*&order=created_at.desc"), {
+          global.fetch(getSupabaseEndpoint(bookingsPath), {
             headers: getSupabaseHeaders(),
           }),
-          global.fetch(getSupabaseEndpoint("clinic_meta?id=eq.main&select=*"), {
-            headers: getSupabaseHeaders(),
-          }),
+          isDoctor
+            ? global.fetch(getSupabaseEndpoint("clinic_meta?id=eq.main&select=*"), {
+                headers: getSupabaseHeaders(),
+              })
+            : Promise.resolve(null),
         ]);
 
-        if (!bookingsRes.ok || !metaRes.ok) {
+        if (!bookingsRes.ok || (metaRes && !metaRes.ok)) {
           return loadClinicState();
         }
 
         const remoteBookingsRows = await bookingsRes.json();
-        const remoteMetaRows = await metaRes.json();
+        const remoteMetaRows = metaRes ? await metaRes.json() : [];
 
         let branches = cloneDefaultData().branches;
         let patients = cloneDefaultData().patients;
@@ -326,13 +335,16 @@
           const row = remoteMetaRows[0];
           if (Array.isArray(row.branches) && row.branches.length) branches = row.branches;
           if (Array.isArray(row.patients)) patients = row.patients;
-        } else {
+        } else if (isDoctor) {
           // أول تشغيل: تهيئة بيانات الفروع والمرضى الافتراضية في Supabase
           await upsertRemoteMeta(branches, patients);
         }
 
         const bookings = Array.isArray(remoteBookingsRows)
-          ? remoteBookingsRows.map(mapRemoteBookingToLocal)
+          ? remoteBookingsRows.map((row, index) => ({
+              ...mapRemoteBookingToLocal(row),
+              id: row.id || `busy_${index}`,
+            }))
           : [];
 
         const nextState = normalizeStateShape({ branches, patients, bookings });
@@ -490,7 +502,7 @@
     try {
       const res = await global.fetch(getSupabaseEndpoint("clinic_bookings"), {
         method: "POST",
-        headers: getSupabaseHeaders({ Prefer: "return=representation" }),
+        headers: getSupabaseHeaders({ Prefer: "return=minimal" }),
         body: JSON.stringify(mapLocalBookingToRemote(booking)),
       });
 
