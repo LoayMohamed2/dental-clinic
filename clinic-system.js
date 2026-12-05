@@ -1243,6 +1243,17 @@ doctorLoginForm?.addEventListener("submit", async (e) => {
     if (authErrorMsg) authErrorMsg.hidden = true;
     sessionStorage.setItem(AUTH_SESSION_KEY, "1");
     setPortalUnlocked(true);
+    // بعد الدخول: نقرأ نسخة القاعدة قبل أي تعديل، عشان متصفح جديد ما يكتبش نسخته الفاضية فوق بيانات الطبيب
+    window.ClinicStore?.syncFromRemote?.()
+      .then((next) => {
+        if (!next) return;
+        state = next;
+        if (!state.patients.some((p) => p.id === selectedPatientId)) {
+          selectedPatientId = state.patients[0]?.id || null;
+        }
+        if (doctorAppShell && !doctorAppShell.hidden) renderAll();
+      })
+      .catch(() => {});
     if ("Notification" in window && Notification.permission === "default") {
       requestDesktopNotificationPermission();
     }
