@@ -445,13 +445,15 @@ function bookingSortKey(booking) {
 function formatArabicDayLabel(dateStr, todayStr, tomorrowStr) {
   if (!dateStr) return "بدون تاريخ محدد";
   let base = dateStr;
-  try {
-    const d = new Date(`${dateStr}T00:00:00`);
-    if (!Number.isNaN(d.getTime())) {
-      base = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+  const isoMatch = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    try {
+      const d = new Date(`${dateStr}T12:00:00`);
+      const weekday = new Intl.DateTimeFormat("ar-EG", { weekday: "long" }).format(d);
+      base = `${weekday} ${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+    } catch {
+      base = `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
     }
-  } catch {
-    base = dateStr;
   }
   if (dateStr === todayStr) return `اليوم — ${base}`;
   if (dateStr === tomorrowStr) return `بكرة — ${base}`;
@@ -1585,4 +1587,4 @@ setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
 
 if (ensurePatientsForBookings()) {
   saveState("booking_link");
-                                                }
+                 }
