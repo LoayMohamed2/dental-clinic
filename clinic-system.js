@@ -484,7 +484,7 @@ function bookingCardHtml(b) {
           <div class="sys-booking-info">
             <div class="sys-booking-time-chip">🕒 ${escapeHtml(b.preferredTime || "بدون ميعاد")}</div>
             <div class="sys-booking-top">
-              <strong>${escapeHtml(b.name)}</strong>
+              <strong>${escapeHtml(String(b.name || "").trim() || "بدون اسم")}</strong>
               <span class="sys-branch-tag">${escapeHtml(b.branch)}</span>
               <span class="sys-status-badge ${isConfirmed ? "confirmed" : "pending"}">
                 ${isConfirmed ? "✓ في ملف المريض" : "🆕 حجز جديد"}
@@ -1587,4 +1587,4 @@ setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
 
 if (ensurePatientsForBookings()) {
   saveState("booking_link");
-                 }
+}
