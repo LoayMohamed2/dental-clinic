@@ -9,8 +9,6 @@ const CLINIC_CONFIG = {
   address: "مدينة العاشر من رمضان، الشرقية",
   mapUrl: "https://www.google.com/maps/search/?api=1&query=10th+of+Ramadan+City+Sharqia+Egypt", // ضع رابط مشاركة الموقع الحقيقي للعيادة هنا
   // إشعار الطبيب بكل حجز جديد — من غير أي خدمة مدفوعة
-  doctorNotifyWhatsapp: "201287165616", // رقم واتساب الطبيب بصيغة دولية بدون + (نفس رقم العيادة افتراضياً)
-  doctorNotifyEmail: "doctor@example.com", // إيميل الطبيب لاستخدام رابط "إبلاغ بالإيميل" (اختياري — سيبه فاضي لو مش عايزه)
   doctorPhoto: "assets/dr-mostafa.jpg", // صورة الطبيب (نسخة العرض) — غيّرها بصورة طبيب كل عميل
 };
 
@@ -446,38 +444,6 @@ if (bookingForm) {
           preferredTime,
           notes,
         });
-      }
-    }
-
-    // إشعار الطبيب: واتساب (click-to-chat) وإيميل (mailto) — بدون خدمات مدفوعة
-    const notifyWa = document.getElementById("notifyDoctorWhatsapp");
-    const notifyEmail = document.getElementById("notifyDoctorEmail");
-    const bookingText = [
-      `حجز جديد في ${CLINIC_CONFIG.clinicName}`,
-      `الاسم: ${name}`,
-      `الموبايل: ${phone}`,
-      `الفرع: ${branch}`,
-      `التاريخ: ${appointmentDate}`,
-      `الموعد: ${preferredTime}`,
-      `الخدمة: ${service}`,
-      notes ? `ملاحظات: ${notes}` : "",
-    ].filter(Boolean).join("\n");
-
-    if (notifyWa) {
-      if (CLINIC_CONFIG.doctorNotifyWhatsapp) {
-        notifyWa.href = `https://wa.me/${CLINIC_CONFIG.doctorNotifyWhatsapp}?text=${encodeURIComponent(bookingText)}`;
-        notifyWa.hidden = false;
-      } else {
-        notifyWa.hidden = true;
-      }
-    }
-    if (notifyEmail) {
-      if (CLINIC_CONFIG.doctorNotifyEmail) {
-        const subject = encodeURIComponent(`حجز جديد — ${name} — ${appointmentDate}`);
-        notifyEmail.href = `mailto:${CLINIC_CONFIG.doctorNotifyEmail}?subject=${subject}&body=${encodeURIComponent(bookingText)}`;
-        notifyEmail.hidden = false;
-      } else {
-        notifyEmail.hidden = true;
       }
     }
 
