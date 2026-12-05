@@ -667,6 +667,25 @@
   overflow: hidden;
   background: var(--surface-alt);
   box-shadow: 0 6px 18px rgba(15, 76, 92, 0.18);
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.28s ease;
+}
+
+/* صورة الطبيب تطلع لقدام شوية لما الماوس ييجي عليها */
+.sys-auth-icon:hover,
+.sys-auth-icon:focus-visible {
+  transform: scale(1.14) translateY(-3px);
+  box-shadow: 0 16px 32px rgba(15, 76, 92, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sys-auth-icon {
+    transition: none;
+  }
+  .sys-auth-icon:hover,
+  .sys-auth-icon:focus-visible {
+    transform: none;
+  }
 }
 
 .sys-auth-icon img {
