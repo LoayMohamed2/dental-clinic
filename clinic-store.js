@@ -427,14 +427,17 @@
         ]);
       } else if ((reason === "booking_done" || reason === "booking_undone") && meta.bookingId) {
         const booking = normalized.bookings.find((b) => b.id === meta.bookingId);
-        await global.fetch(
-          getSupabaseEndpoint(`clinic_bookings?id=eq.${encodeURIComponent(meta.bookingId)}`),
-          {
-            method: "PATCH",
-            headers: getSupabaseHeaders(),
-            body: JSON.stringify({ done_at: booking?.doneAt || null }),
-          }
-        );
+        await Promise.all([
+          global.fetch(
+            getSupabaseEndpoint(`clinic_bookings?id=eq.${encodeURIComponent(meta.bookingId)}`),
+            {
+              method: "PATCH",
+              headers: getSupabaseHeaders(),
+              body: JSON.stringify({ done_at: booking?.doneAt || null }),
+            }
+          ),
+          upsertRemoteMeta(normalized.branches, normalized.patients),
+        ]);
       } else if (reason === "booking_deleted" && meta.bookingId) {
         await global.fetch(
           getSupabaseEndpoint(`clinic_bookings?id=eq.${encodeURIComponent(meta.bookingId)}`),
