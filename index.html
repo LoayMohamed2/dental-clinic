@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- Top Info Strip -->
@@ -306,17 +306,23 @@
       </div>
     </section>
 
-    <!-- Reviews (placeholder content for the template) -->
+    <!-- Reviews: live visitor reviews with star ratings -->
     <section class="section section-alt" id="reviews">
       <div class="container">
         <div class="section-head">
           <span class="section-tag">آراء المرضى</span>
-          <h2>مكان مخصص لآراء عملائك</h2>
-          <p>البلوك ده جاهز تحط فيه آراء عملاء حقيقية للعيادة. النصوص اللي تحته نماذج للتوضيح بس.</p>
+          <h2>آراء مرضانا</h2>
+          <p>شاركنا تجربتك مع العيادة: اكتب رأيك واختار عدد النجوم اللي تستحقها زيارتك.</p>
         </div>
 
-        <div class="reviews-grid">
-          <article class="review-card">
+        <div class="reviews-summary" id="reviewsSummary" hidden>
+          <strong id="reviewsAverage">5.0</strong>
+          <span class="stars" id="reviewsAverageStars" aria-hidden="true"></span>
+          <small id="reviewsCount"></small>
+        </div>
+
+        <div class="reviews-grid" id="reviewsGrid">
+          <article class="review-card" data-sample-review>
             <div class="review-top">
               <span class="review-tag">نموذج</span>
             </div>
@@ -327,7 +333,7 @@
             </div>
           </article>
 
-          <article class="review-card">
+          <article class="review-card" data-sample-review>
             <div class="review-top">
               <span class="review-tag">نموذج</span>
             </div>
@@ -338,7 +344,7 @@
             </div>
           </article>
 
-          <article class="review-card">
+          <article class="review-card" data-sample-review>
             <div class="review-top">
               <span class="review-tag">نموذج</span>
             </div>
@@ -348,6 +354,54 @@
               <small>الفرع</small>
             </div>
           </article>
+        </div>
+
+        <div class="review-form-card">
+          <h3>اكتب تقييمك</h3>
+          <p class="review-form-hint">رأيك يساعد مرضى تانيين يختاروا العيادة الصح.</p>
+
+          <form id="reviewForm" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="reviewName">اسمك *</label>
+                <input type="text" id="reviewName" name="reviewName" maxlength="40" placeholder="مثال: أحمد محمد" required />
+                <p class="field-error-msg" id="reviewNameError" hidden>اكتب اسمك (حرفين على الأقل).</p>
+              </div>
+
+              <div class="form-group">
+                <label for="reviewBranch">الفرع (اختياري)</label>
+                <select id="reviewBranch" name="reviewBranch">
+                  <option value="">— اختر الفرع —</option>
+                  <option value="الفرع الرئيسي - العاشر من رمضان">الفرع الرئيسي - العاشر من رمضان</option>
+                  <option value="فرع مدينتي">فرع مدينتي</option>
+                  <option value="فرع الشروق">فرع الشروق</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <span class="form-label">تقييمك بالنجوم *</span>
+              <div class="star-picker" id="starPicker" role="radiogroup" aria-label="تقييم بالنجوم من 1 لـ 5">
+                <button type="button" class="star-btn" data-value="1" role="radio" aria-checked="false" aria-label="نجمة واحدة">★</button>
+                <button type="button" class="star-btn" data-value="2" role="radio" aria-checked="false" aria-label="نجمتان">★</button>
+                <button type="button" class="star-btn" data-value="3" role="radio" aria-checked="false" aria-label="3 نجوم">★</button>
+                <button type="button" class="star-btn" data-value="4" role="radio" aria-checked="false" aria-label="4 نجوم">★</button>
+                <button type="button" class="star-btn" data-value="5" role="radio" aria-checked="false" aria-label="5 نجوم">★</button>
+              </div>
+              <p class="star-picker-hint" id="starPickerHint">اضغط على النجوم واختار من 1 لـ 5</p>
+            </div>
+
+            <div class="form-group">
+              <label for="reviewComment">رأيك *</label>
+              <textarea id="reviewComment" name="reviewComment" rows="3" maxlength="400" placeholder="اكتب هنا رأيك بعد زيارتك للعيادة..." required></textarea>
+              <p class="field-error-msg" id="reviewCommentError" hidden>اكتب رأيك (10 حروف على الأقل).</p>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" id="reviewSubmitBtn">إرسال التقييم</button>
+
+            <p class="review-form-error" id="reviewFormError" hidden role="alert">مش قادرين نسجّل تقييمك دلوقتي. جرّب تاني بعد شوية.</p>
+            <div class="review-success" id="reviewSuccess" hidden role="status">✅ تم إرسال تقييمك، شكراً لك!</div>
+          </form>
         </div>
       </div>
     </section>
@@ -555,7 +609,7 @@
     <span class="floating-wa-label">واتساب العيادة</span>
   </a>
 
-  <script src="clinic-store.js?v=8"></script>
-  <script src="script.js?v=8"></script>
+  <script src="clinic-store.js?v=9"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>
