@@ -483,19 +483,8 @@ function renderBookings() {
     pendingBookingsBadge.classList.toggle("is-zero", pendingCount === 0);
   }
 
-  bookingFilterPills?.querySelectorAll("[data-booking-filter]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.bookingFilter === activeBookingFilter);
-  });
-
   const matchesBranch = (b) => activeBranchFilter === "all" || b.branch === activeBranchFilter;
-  const filtered = allBookings.filter((b) => {
-    const isConfirmed = b.status === "confirmed";
-    const matchesStatus =
-      activeBookingFilter === "all" ||
-      (activeBookingFilter === "pending" && !isConfirmed) ||
-      (activeBookingFilter === "confirmed" && isConfirmed);
-    return matchesBranch(b) && matchesStatus;
-  });
+  const filtered = allBookings.filter((b) => matchesBranch(b));
 
   const activeBookings = filtered.filter((b) => !b.doneAt);
   const doneBookings = allBookings
