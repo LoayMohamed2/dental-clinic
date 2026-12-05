@@ -1446,6 +1446,10 @@ textarea:focus {
   color: #0f172a;
 }
 
+.date-picker-row #appointmentMonth {
+  flex: 1.6 1 0;
+}
+
 .date-picker-row select:focus {
   outline: none;
   border-color: #0f766e;
