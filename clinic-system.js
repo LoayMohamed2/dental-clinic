@@ -828,7 +828,6 @@ function renderPatientDetail() {
           </div>
           ${patient.medicalNotes ? `<span class="sys-medical-alert">⚠️ تنبيه طبي: ${escapeHtml(patient.medicalNotes)}</span>` : ""}
         </div>
-        <button type="button" id="deletePatientBtn" class="btn btn-outline btn-sm" style="color:#b91c1c;border-color:#fecaca;">حذف الملف</button>
       </div>
     </div>
 
@@ -915,6 +914,11 @@ function renderPatientDetail() {
     <div class="sys-card">
       <h3 style="margin-top:0;color:var(--primary-dark);">🗂️ سجل الزيارات السابقة (عمل إيه قبل كده؟)</h3>
       <div class="sys-timeline">${visitsHtml}</div>
+    </div>
+
+    <div class="sys-danger-zone">
+      <button type="button" id="deletePatientBtn" class="sys-delete-patient-btn">🗑️ حذف ملف المريض نهائياً</button>
+      <p>الحذف بيمسح كل زيارات المريض وخططه نهائياً، ومش هينفع ترجعهم.</p>
     </div>
   `;
 
