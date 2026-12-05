@@ -474,7 +474,6 @@ function renderBookings() {
             <div class="sys-booking-meta">
               <span>📱 <span dir="ltr">${escapeHtml(b.phone)}</span></span>
               <span>📅 ${escapeHtml(bookingDateLabel)}</span>
-              <span>🕒 ${escapeHtml(b.preferredTime || "غير محدد")}</span>
               <span>🦷 ${escapeHtml(b.service || "استشارة")}</span>
               ${b.createdAt ? `<small style="color:#64748b;">(سُجل: ${escapeHtml(formatBookingTime(b.createdAt))})</small>` : ""}
             </div>
