@@ -49,7 +49,6 @@ const RESTRICTION_MEDICATIONS = [
 ];
 
 const AUTH_SESSION_KEY = "dr_mostafa_portal_unlocked";
-const DOCTOR_PIN = "1234"; // رمز دخول الدكتور (مؤقت للنسخة التجريبية)
 
 function loadState() {
   return loadClinicState();
@@ -1009,7 +1008,6 @@ function renderAll() {
 const doctorAuthGate = document.getElementById("doctorAuthGate");
 const doctorAppShell = document.getElementById("doctorAppShell");
 const doctorLoginForm = document.getElementById("doctorLoginForm");
-const doctorPinInput = document.getElementById("doctorPinInput");
 const authErrorMsg = document.getElementById("authErrorMsg");
 const lockPortalBtn = document.getElementById("lockPortalBtn");
 
@@ -1029,7 +1027,6 @@ function setPortalUnlocked(unlocked) {
     doctorAppShell.hidden = true;
     if (liveBookingToast) liveBookingToast.hidden = true;
     document.title = DEFAULT_PAGE_TITLE;
-    if (doctorPinInput) doctorPinInput.value = "";
   }
 }
 
@@ -1037,7 +1034,6 @@ doctorLoginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = (document.getElementById("doctorEmailInput")?.value || "").trim();
   const password = document.getElementById("doctorPasswordInput")?.value || "";
-  const entered = doctorPinInput?.value.trim() || "";
 
   const unlock = () => {
     if (authErrorMsg) authErrorMsg.hidden = true;
@@ -1060,10 +1056,8 @@ doctorLoginForm?.addEventListener("submit", async (e) => {
     return;
   }
 
-  // وضع التجربة المحلي (بدون قاعدة بيانات)
-  if (entered && entered === DOCTOR_PIN) {
-    unlock();
-  } else if (authErrorMsg) {
+  // مفيش دخول محلي — لازم حساب الطبيب على Supabase
+  if (authErrorMsg) {
     authErrorMsg.hidden = false;
   }
 });
