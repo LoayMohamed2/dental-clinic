@@ -463,12 +463,61 @@
     return normalized;
   }
 
+  // "النهاردة" بتتحسب بتوقيت القاهرة مهما كان توقيت جهاز المريض
   function getTodayLocalDate() {
+    try {
+      const cairoDate = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Cairo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      if (/^\d{4}-\d{2}-\d{2}$/.test(cairoDate)) return cairoDate;
+    } catch (error) {
+      /* fallback below */
+    }
     const now = new Date();
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const day = String(now.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
+  }
+
+  // ساعة القاهرة دلوقتي بالدقايق (من بداية اليوم)
+  function getNowMinutesCairo() {
+    try {
+      const cairoTime = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Cairo",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date());
+      const match = cairoTime.match(/(\d{1,2}):(\d{2})/);
+      if (match) return Number(match[1]) * 60 + Number(match[2]);
+    } catch (error) {
+      /* fallback below */
+    }
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  }
+
+  // يقبل 2026-12-07 أو 07/12/2026 (يوم/شهر/سنة) أو 7-12-2026 ويرجّع 2026-12-07
+  function normalizeDateValue(raw) {
+    const value = String(raw || "").trim();
+    if (!value) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const match = value.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+    if (!match) return value;
+    const first = Number(match[1]);
+    const second = Number(match[2]);
+    let day = first;
+    let month = second;
+    if (first <= 12 && second > 12) {
+      month = first;
+      day = second;
+    }
+    if (month < 1 || month > 12 || day < 1 || day > 31) return value;
+    return `${match[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   }
 
   // ساعة واحدة محجوزة لمريض واحد فقط على مستوى العيادة في نفس اليوم (بغض النظر عن الفرع)
@@ -497,7 +546,7 @@
   function addPatientBooking(bookingInput) {
     const current = loadClinicState();
     const branch = String(bookingInput.branch || current.branches[0] || "الفرع الرئيسي").trim();
-    const appointmentDate = String(bookingInput.appointmentDate || "").trim() || getTodayLocalDate();
+    const appointmentDate = normalizeDateValue(bookingInput.appointmentDate) || getTodayLocalDate();
     const preferredTime = String(bookingInput.preferredTime || "").trim();
 
     if (preferredTime && getBookedSlots(branch, appointmentDate, current).has(preferredTime)) {
@@ -530,7 +579,7 @@
 
     const current = await syncFromRemote({ notify: false });
     const branch = String(bookingInput.branch || current.branches[0] || "الفرع الرئيسي").trim();
-    const appointmentDate = String(bookingInput.appointmentDate || "").trim() || getTodayLocalDate();
+    const appointmentDate = normalizeDateValue(bookingInput.appointmentDate) || getTodayLocalDate();
     const preferredTime = String(bookingInput.preferredTime || "").trim();
 
     if (preferredTime && getBookedSlots(branch, appointmentDate, current).has(preferredTime)) {
@@ -669,6 +718,8 @@
     isRemoteEnabled,
     syncFromRemote,
     getTodayLocalDate,
+    getNowMinutesCairo,
+    normalizeDateValue,
     getBookedSlots,
     getAvailableSlots,
     cloneDefaultData,
