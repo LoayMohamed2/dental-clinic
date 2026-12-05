@@ -289,13 +289,17 @@ a {
 .hero-stats {
   display: flex;
   align-items: center;
-  gap: 1.4rem;
-  flex-wrap: wrap;
+  gap: 1.1rem;
+  flex-wrap: nowrap;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 1rem 1.35rem;
   box-shadow: var(--shadow-sm);
+}
+
+.stat-item {
+  min-width: 0;
 }
 
 .stat-item strong {
