@@ -63,6 +63,7 @@ let activeBranchFilter = "all";
 let activeBookingFilter = "all";
 let selectedPatientId = state.patients[0]?.id || null;
 let liveToastTimer = null;
+let dayExpandedState = {};
 
 // Elements
 const statBookings = document.getElementById("statBookings");
@@ -471,6 +472,20 @@ function bindBookingCardActions() {
   bookingsListEl.querySelectorAll("[data-undone-booking]").forEach((btn) => {
     btn.addEventListener("click", () => setBookingDone(btn.dataset.undoneBooking, false));
   });
+  bookingsListEl.querySelectorAll("[data-day-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const dayKey = btn.dataset.dayToggle || "";
+      const body = btn.parentElement?.querySelector(".sys-day-body");
+      if (!body) return;
+      const willExpand = body.hasAttribute("hidden");
+      if (willExpand) body.removeAttribute("hidden");
+      else body.setAttribute("hidden", "");
+      btn.setAttribute("aria-expanded", String(willExpand));
+      const caret = btn.querySelector(".sys-day-caret");
+      if (caret) caret.textContent = willExpand ? "▾" : "▸";
+      dayExpandedState[dayKey] = willExpand;
+    });
+  });
 }
 
 function renderBookings() {
@@ -509,27 +524,44 @@ function renderBookings() {
     .filter((b) => b.appointmentDate && b.appointmentDate < todayStr)
     .sort((a, b) => bookingSortKey(b).localeCompare(bookingSortKey(a)));
   const orderedBookings = [...upcoming, ...pastBookings];
-  const firstPastId = pastBookings.length ? pastBookings[0].id : null;
-  let lastDayKey = null;
 
-  const activeHtml = orderedBookings
-    .map((b) => {
-      const dayKey = b.appointmentDate || "";
-      const dayCount = orderedBookings.filter((x) => (x.appointmentDate || "") === dayKey).length;
-      const dayHeader =
-        dayKey !== lastDayKey
-          ? `<div class="sys-day-header"><strong>${escapeHtml(
-              formatArabicDayLabel(dayKey, todayStr, tomorrowStr)
-            )}</strong><span>${dayCount} ${dayCount === 1 ? "موعد" : "مواعيد"}</span></div>`
-          : "";
-      const pastHeader =
-        b.id === firstPastId
-          ? `<div class="sys-day-header sys-day-header-past"><strong>مواعيد سابقة</strong><span>${pastBookings.length}</span></div>`
-          : "";
-      lastDayKey = dayKey;
-      return `${pastHeader}${dayHeader}${bookingCardHtml(b)}`;
-    })
-    .join("");
+  const groupByDay = (list) => {
+    const groups = [];
+    list.forEach((b) => {
+      const day = b.appointmentDate || "";
+      const last = groups[groups.length - 1];
+      if (!last || last.day !== day) groups.push({ day, items: [b] });
+      else last.items.push(b);
+    });
+    return groups;
+  };
+
+  const renderDayGroup = (g) => {
+    const expanded = Object.prototype.hasOwnProperty.call(dayExpandedState, g.day)
+      ? dayExpandedState[g.day]
+      : g.day === todayStr;
+    return `
+      <div class="sys-day-group">
+        <button type="button" class="sys-day-header" data-day-toggle="${escapeHtml(g.day)}" aria-expanded="${expanded}">
+          <span class="sys-day-caret">${expanded ? "▾" : "▸"}</span>
+          <strong>${escapeHtml(formatArabicDayLabel(g.day, todayStr, tomorrowStr))}</strong>
+          <span class="sys-day-count">${g.items.length} ${g.items.length === 1 ? "موعد" : "مواعيد"}</span>
+        </button>
+        <div class="sys-day-body"${expanded ? "" : " hidden"}>
+          ${g.items.map((b) => bookingCardHtml(b)).join("")}
+        </div>
+      </div>`;
+  };
+
+  const upcomingHtml = groupByDay(upcoming).map(renderDayGroup).join("");
+  const pastGroups = groupByDay(pastBookings);
+  const pastHtml = pastBookings.length
+    ? `<div class="sys-past-bookings">
+        <div class="sys-day-header sys-day-header-past"><strong>مواعيد سابقة</strong><span class="sys-day-count">${pastBookings.length}</span></div>
+        ${pastGroups.map(renderDayGroup).join("")}
+      </div>`
+    : "";
+  const activeHtml = upcomingHtml + pastHtml;
 
   const doneHtml = doneBookings.length
     ? `<details class="sys-done-bookings">
