@@ -167,7 +167,18 @@ const formSummaryError = document.getElementById("formSummaryError");
 if (appointmentDateInput && window.ClinicStore) {
   const today = window.ClinicStore.getTodayLocalDate();
   appointmentDateInput.min = today;
-  appointmentDateInput.value = "";
+  // الخانة بتفتح على تاريخ النهاردة (بتوقيت القاهرة) ومينفعش يختار تاريخ فات
+  appointmentDateInput.value = today;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !window.ClinicStore) return;
+    const freshToday = window.ClinicStore.getTodayLocalDate();
+    appointmentDateInput.min = freshToday;
+    if (appointmentDateInput.value && appointmentDateInput.value < freshToday) {
+      appointmentDateInput.value = freshToday;
+      renderAvailableSlots();
+      updateDatePreview();
+    }
+  });
 }
 
 const datePreviewEl = document.getElementById("datePreview");
