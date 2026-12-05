@@ -729,6 +729,7 @@
 .sys-lock-btn {
   flex-shrink: 0;
   margin-inline-start: auto;
+  white-space: nowrap;
 }
 
 @media (max-width: 900px) {
