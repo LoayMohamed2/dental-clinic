@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سياسة الخصوصية والشروط</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦷</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+  <style>
+    .legal-wrap { max-width: 860px; margin: 0 auto; padding: 110px 20px 70px; }
+    .legal-wrap h1 { font-size: 30px; margin-bottom: 8px; }
+    .legal-wrap h2 { font-size: 21px; margin: 28px 0 10px; color: #14504a; }
+    .legal-wrap p, .legal-wrap li { line-height: 1.9; color: #38504d; }
+    .legal-wrap ul { padding-inline-start: 22px; }
+    .legal-note { background: #f2faf8; border: 1px solid #d7ebe7; border-radius: 12px; padding: 14px 16px; margin-top: 18px; font-size: 14px; }
+    .legal-back { display: inline-block; margin-top: 28px; }
+  </style>
+</head>
+<body>
+  <main class="legal-wrap">
+    <h1>سياسة الخصوصية</h1>
+    <p>آخر تحديث: <span id="legalDate">2026</span></p>
+    <p>الصفحة دي بتوضح إزاي <strong data-clinic-name>عيادة</strong> بتجمع بياناتك وبتستخدمها لما تحجز موعد من خلال الموقع.</p>
+
+    <h2>البيانات اللي بنجمعها</h2>
+    <ul>
+      <li>الاسم ورقم الموبايل اللي بتكتبهم في نموذج الحجز.</li>
+      <li>الفرع والتاريخ والموعد والخدمة المطلوبة والملاحظات اللي بتضيفها.</li>
+      <li>بيانات تقنية بسيطة (زي نوع المتصفح) بمساعدة أدوات تحليل الزيارات، لو مفعّلة.</li>
+    </ul>
+
+    <h2>استخدام البيانات</h2>
+    <ul>
+      <li>تأكيد الموعد وتنظيم جدول العيادة والتواصل معاك بخصوص الزيارة.</li>
+      <li>متابعة خطة العلاج والسجلات الطبية الخاصة بيك داخل العيادة فقط.</li>
+      <li>إرسال تذكير بالموعد أو تأكيده على الموبايل أو واتساب.</li>
+    </ul>
+
+    <h2>مشاركة البيانات</h2>
+    <p>بياناتك بتتاح لفريق العيادة المختص فقط. مش بنبيع أو نشارك بياناتك مع أي جهة إعلانية. ممكن نستخدم خدمات استضافة وقواعد بيانات موثوقة لتخزين البيانات بشكل آمن.</p>
+
+    <h2>حفظ البيانات وحقوقك</h2>
+    <p>بنسيب بياناتك محفوظة للمدة اللازمة لمتابعة العلاج والسجلات الطبية. تقدر تطلب تعديل أو حذف بياناتك في أي وقت بالتواصل مع العيادة على الرقم <a href="tel:+201000000000" data-clinic-tel><span data-clinic-phone>01000000000</span></a>.</p>
+
+    <h2 id="terms">الشروط والأحكام</h2>
+    <ul>
+      <li>الحجز من خلال الموقع بيعتبر طلب موعد، والتأكيد النهائي بيتم من فريق العيادة.</li>
+      <li>المواعيد بتتحدد حسب توافر الطبيب، وممكن تتغير لأسباب طارئة مع إبلاغك.</li>
+      <li>في حالة عدم الحضور أو الإلغاء المتأخر، ممكن يتم إعادة توزيع الموعد على مريض آخر.</li>
+      <li>المحتوى الطبي المنشور على الموقع للتعريف العام فقط، ومش بديل عن الكشف والاستشارة.</li>
+      <li>أسعار الخدمات بتتحدد بعد الكشف، حسب خطة العلاج المتفق عليها.</li>
+    </ul>
+
+    <div class="legal-note">
+      الصفحة دي نموذج جاهز للتخصيص. راجع النصوص مع مستشار قانوني وعدّلها حسب بلد العيادة وقوانين حماية البيانات المعمول بها قبل النشر.
+    </div>
+
+    <a href="index.html" class="btn btn-outline legal-back">← رجوع للصفحة الرئيسية</a>
+  </main>
+  <script>
+    (function () {
+      const dateEl = document.getElementById("legalDate");
+      if (dateEl) dateEl.textContent = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long" });
+      // نفس إعدادات العيادة المستخدمة في الصفحة الرئيسية
+      const cfg = { clinicName: "عيادة د. مصطفى محمد", phoneDisplay: "01000000000", phoneLink: "+201000000000" };
+      document.querySelectorAll("[data-clinic-name]").forEach((el) => (el.textContent = cfg.clinicName));
+      document.querySelectorAll("[data-clinic-phone]").forEach((el) => (el.textContent = cfg.phoneDisplay));
+      document.querySelectorAll("[data-clinic-tel]").forEach((el) => (el.href = `tel:${cfg.phoneLink}`));
+    })();
+  </script>
+</body>
+</html>
