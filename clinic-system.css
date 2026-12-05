@@ -1175,3 +1175,44 @@
     font-size: 0.78rem;
   }
 }
+
+/* ---- كارت «حجوزات جديدة» بيتنقل للمواعيد ---- */
+.sys-stat-clickable {
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.sys-stat-clickable:hover {
+  border-color: #5eead4;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.16);
+  transform: translateY(-2px);
+}
+
+.sys-stat-clickable:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.sys-stat-clickable:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.4);
+  outline-offset: 2px;
+}
+
+.sys-stat-jump-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0f766e;
+  opacity: 0.85;
+}
+
+.sys-day-header.is-jump-highlight {
+  box-shadow: 0 0 0 3px #fbbf24, 0 10px 24px rgba(251, 191, 36, 0.35);
+  animation: sys-jump-pulse 0.9s ease 2;
+}
+
+@keyframes sys-jump-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
