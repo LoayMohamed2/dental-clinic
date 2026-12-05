@@ -979,3 +979,12 @@
   font-size: 0.75rem;
   color: #94a3b8;
 }
+
+/* ---- كشوفات النهارده ---- */
+.sys-stat-done-today {
+  border: 1.5px solid #bbf7d0;
+  background: #f0fdf4;
+}
+.sys-stat-done-today strong {
+  color: #15803d;
+}
