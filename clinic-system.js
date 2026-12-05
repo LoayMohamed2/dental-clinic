@@ -211,6 +211,42 @@ function sendDesktopNotification(title, body, tag) {
   }
 }
 
+const NOTIFIED_BOOKINGS_KEY = "dr_mostafa_notified_bookings_v1";
+
+function getNotifiedBookingIds() {
+  try {
+    const raw = localStorage.getItem(NOTIFIED_BOOKINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveNotifiedBookingIds(idsSet) {
+  try {
+    localStorage.setItem(NOTIFIED_BOOKINGS_KEY, JSON.stringify([...idsSet].slice(-400)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function markBookingsNotified(list) {
+  const set = getNotifiedBookingIds();
+  list.forEach((b) => {
+    if (b && b.id) set.add(b.id);
+  });
+  saveNotifiedBookingIds(set);
+}
+
+function hasNotifiedBookingsStore() {
+  try {
+    return Boolean(localStorage.getItem(NOTIFIED_BOOKINGS_KEY));
+  } catch {
+    return false;
+  }
+}
+
 function sendDesktopNotificationForBooking(booking) {
   if (!booking) return;
   const datePart = booking.appointmentDate || "";
@@ -1446,13 +1482,22 @@ lockPortalBtn?.addEventListener("click", () => {
 });
 
 subscribeClinicSync(() => {
-  const prevPendingIds = new Set(
-    (state.bookings || []).filter((b) => b.status !== "confirmed").map((b) => b.id)
-  );
   const nextState = loadState();
-  const newPending = (nextState.bookings || []).filter(
-    (b) => b.status !== "confirmed" && !prevPendingIds.has(b.id)
-  );
+  const notifiedIds = getNotifiedBookingIds();
+  // أول تشغيل بعد التحديث: نسجل كل الحجوزات المعروفة من غير ما نبعت إشعارات قديمة
+  const firstRunWithoutStore = !hasNotifiedBookingsStore();
+  if (firstRunWithoutStore) {
+    saveNotifiedBookingIds(new Set((nextState.bookings || []).map((b) => b.id).filter(Boolean)));
+  }
+  const newPending = firstRunWithoutStore
+    ? []
+    : (nextState.bookings || []).filter(
+        (b) =>
+          b.status !== "confirmed" &&
+          !b.doneAt &&
+          b.id &&
+          !notifiedIds.has(b.id)
+      );
 
   state = nextState;
   if (ensurePatientsForBookings()) {
@@ -1464,7 +1509,11 @@ subscribeClinicSync(() => {
 
   if (doctorAppShell && !doctorAppShell.hidden) {
     renderAll();
-    if (newPending.length) {
+  }
+
+  if (newPending.length) {
+    markBookingsNotified(newPending);
+    if (doctorAppShell && !doctorAppShell.hidden) {
       const latest = newPending[0];
       showLiveBookingToast(
         `🔔 وصل طلب حجز جديد من ${latest.name} (${latest.branch} — ${latest.preferredTime || ""}) — تم تحديث القائمة فوراً.`
@@ -1493,4 +1542,4 @@ setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
 
 if (ensurePatientsForBookings()) {
   saveState("booking_link");
-}
+                }
