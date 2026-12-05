@@ -724,3 +724,15 @@
 .sys-reveal-btn[aria-pressed="true"] {
   opacity: 1;
 }
+
+/* زر قفل اللوحة في أعلى شمال الهيدر */
+.sys-lock-btn {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+@media (max-width: 900px) {
+  .sys-lock-btn {
+    margin-inline-start: 0;
+  }
+}
