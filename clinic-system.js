@@ -347,6 +347,37 @@ function autoLinkBookings() {
   renderAll();
 }
 
+function bookingStartMinutes(value) {
+  const match = String(value || "").match(/(\d{1,2}):(\d{2})\s*(ص|م|am|pm)?/i);
+  if (!match) return 24 * 60;
+  let hours = Number(match[1]) % 12;
+  const minutes = Number(match[2]);
+  const suffix = (match[3] || "").toLowerCase();
+  if (suffix === "م" || suffix === "pm") hours += 12;
+  return hours * 60 + minutes;
+}
+
+function bookingSortKey(booking) {
+  const date = booking.appointmentDate || "9999-99-99";
+  return `${date}|${String(bookingStartMinutes(booking.preferredTime)).padStart(5, "0")}`;
+}
+
+function formatArabicDayLabel(dateStr, todayStr, tomorrowStr) {
+  if (!dateStr) return "بدون تاريخ محدد";
+  let base = dateStr;
+  try {
+    const d = new Date(`${dateStr}T00:00:00`);
+    if (!Number.isNaN(d.getTime())) {
+      base = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+    }
+  } catch {
+    base = dateStr;
+  }
+  if (dateStr === todayStr) return `اليوم — ${base}`;
+  if (dateStr === tomorrowStr) return `بكرة — ${base}`;
+  return base;
+}
+
 function renderBookings() {
   if (!bookingsListEl) return;
   const allBookings = state.bookings || [];
@@ -376,8 +407,34 @@ function renderBookings() {
     return;
   }
 
-  bookingsListEl.innerHTML = filtered
+  const todayStr = getTodayLocalDate();
+  const tomorrowStr = (() => {
+    const d = new Date(`${todayStr}T00:00:00`);
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  })();
+  const upcoming = filtered
+    .filter((b) => !b.appointmentDate || b.appointmentDate >= todayStr)
+    .sort((a, b) => bookingSortKey(a).localeCompare(bookingSortKey(b)));
+  const pastBookings = filtered
+    .filter((b) => b.appointmentDate && b.appointmentDate < todayStr)
+    .sort((a, b) => bookingSortKey(b).localeCompare(bookingSortKey(a)));
+  const orderedBookings = [...upcoming, ...pastBookings];
+  const firstPastId = pastBookings.length ? pastBookings[0].id : null;
+  let lastDayKey = null;
+
+  bookingsListEl.innerHTML = orderedBookings
     .map((b) => {
+      const dayKey = b.appointmentDate || "";
+      const dayCount = orderedBookings.filter((x) => (x.appointmentDate || "") === dayKey).length;
+      const dayHeader =
+        dayKey !== lastDayKey
+          ? `<div class="sys-day-header"><strong>${escapeHtml(
+              formatArabicDayLabel(dayKey, todayStr, tomorrowStr)
+            )}</strong><span>${dayCount} ${dayCount === 1 ? "موعد" : "مواعيد"}</span></div>`
+          : "";
+      const pastHeader = b.id === firstPastId ? `<div class="sys-day-header sys-day-header-past"><strong>مواعيد سابقة</strong><span>${pastBookings.length}</span></div>` : "";
+      lastDayKey = dayKey;
       const isConfirmed = b.status === "confirmed";
       const existingPatient =
         (b.patientId && state.patients.find((p) => p.id === b.patientId)) ||
@@ -398,8 +455,10 @@ function renderBookings() {
       )}`;
 
       return `
+        ${pastHeader}${dayHeader}
         <article class="sys-booking-item ${isConfirmed ? "confirmed" : ""}">
           <div class="sys-booking-info">
+            <div class="sys-booking-time-chip">🕒 ${escapeHtml(b.preferredTime || "بدون ميعاد")}</div>
             <div class="sys-booking-top">
               <strong>${escapeHtml(b.name)}</strong>
               <span class="sys-branch-tag">${escapeHtml(b.branch)}</span>
