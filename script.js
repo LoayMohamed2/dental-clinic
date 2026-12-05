@@ -151,17 +151,31 @@ const formSummaryError = document.getElementById("formSummaryError");
 if (appointmentDateInput && window.ClinicStore) {
   const today = window.ClinicStore.getTodayLocalDate();
   appointmentDateInput.min = today;
-  if (!appointmentDateInput.value) {
-    appointmentDateInput.value = today;
-  }
+  appointmentDateInput.value = "";
 }
 
 function renderAvailableSlots() {
   if (!preferredTimeSelect || !window.ClinicStore) return;
 
   const branch = branchSelect ? branchSelect.value : "";
-  const appointmentDate =
-    appointmentDateInput?.value || window.ClinicStore.getTodayLocalDate();
+  const appointmentDate = appointmentDateInput?.value || "";
+
+  if (!appointmentDate) {
+    if (slotsAvailabilityBadge) {
+      slotsAvailabilityBadge.textContent = "—";
+      slotsAvailabilityBadge.classList.remove("is-full");
+    }
+    preferredTimeSelect.innerHTML = "";
+    const emptyOption = document.createElement("option");
+    emptyOption.value = "";
+    emptyOption.disabled = true;
+    emptyOption.selected = true;
+    emptyOption.textContent = "اختر تاريخ الموعد الأول عشان تشوف المواعيد المتاحة";
+    preferredTimeSelect.appendChild(emptyOption);
+    preferredTimeSelect.disabled = true;
+    return;
+  }
+
   const availableSlots = window.ClinicStore.getAvailableSlots(branch, appointmentDate);
   const previousValue = preferredTimeSelect.value;
 
