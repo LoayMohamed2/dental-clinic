@@ -192,7 +192,28 @@ function renderAvailableSlots() {
     return;
   }
 
-  const availableSlots = window.ClinicStore.getAvailableSlots(branch, appointmentDate);
+  const allSlots = window.ClinicStore.getAvailableSlots(branch, appointmentDate);
+  const todayStr = window.ClinicStore.getTodayLocalDate
+    ? window.ClinicStore.getTodayLocalDate()
+    : new Date().toISOString().slice(0, 10);
+  const nowMinutes = (() => {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  })();
+  const slotStartMinutes = (value) => {
+    const match = String(value || "").match(/(\d{1,2}):(\d{2})\s*(ص|م|am|pm)?/i);
+    if (!match) return -1;
+    let hours = Number(match[1]) % 12;
+    const minutes = Number(match[2]);
+    const suffix = (match[3] || "").toLowerCase();
+    if (suffix === "م" || suffix === "pm") hours += 12;
+    return hours * 60 + minutes;
+  };
+  // في نفس اليوم: مانعرضش مواعيد فات وقتها
+  const availableSlots =
+    appointmentDate === todayStr
+      ? allSlots.filter((slot) => slotStartMinutes(slot) > nowMinutes)
+      : allSlots;
   const previousValue = preferredTimeSelect.value;
 
   if (slotsAvailabilityBadge) {
@@ -210,7 +231,7 @@ function renderAvailableSlots() {
   placeholderOption.selected = true;
   placeholderOption.textContent = availableSlots.length
     ? "— اختر الموعد المتاح —"
-    : "— جميع مواعيد هذا اليوم محجوزة، اختر يوماً آخر —";
+    : "— مفيش مواعيد متاحة في هذا اليوم، اختر يوماً آخر —";
   preferredTimeSelect.appendChild(placeholderOption);
 
   availableSlots.forEach((slot) => {
