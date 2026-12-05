@@ -432,9 +432,6 @@ function renderBookings() {
             <a href="${waConfirmHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">
               📲 واتساب
             </a>
-            <button type="button" class="btn btn-outline btn-sm" style="color:#b91c1c;border-color:#fecaca;" data-delete-booking="${escapeHtml(
-              b.id
-            )}">حذف</button>
           </div>
         </article>
       `;
@@ -450,9 +447,6 @@ function renderBookings() {
     });
   });
 
-  bookingsListEl.querySelectorAll("[data-delete-booking]").forEach((btn) => {
-    btn.addEventListener("click", () => deleteBooking(btn.dataset.deleteBooking));
-  });
 }
 
 function renderBranches() {
