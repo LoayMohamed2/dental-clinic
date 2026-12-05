@@ -854,3 +854,58 @@
   width: fit-content;
   align-self: flex-start;
 }
+
+/* ---- تم الكشف: المواعيد المنتهية ---- */
+.btn-done {
+  background: #0f766e;
+  border: 1px solid #0f766e;
+  color: #fff;
+}
+.btn-done:hover {
+  background: #115e59;
+  border-color: #115e59;
+  color: #fff;
+}
+.sys-booking-item.is-done {
+  border-right-color: #94a3b8;
+  background: #f8fafc;
+  opacity: 0.92;
+}
+.sys-done-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+.sys-done-bookings {
+  margin-top: 1.5rem;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 0.75rem 0.9rem;
+  background: #f8fafc;
+}
+.sys-done-bookings > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.1rem;
+}
+.sys-done-count {
+  font-size: 0.78rem;
+  background: #e2e8f0;
+  color: #334155;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+}
+.sys-done-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
