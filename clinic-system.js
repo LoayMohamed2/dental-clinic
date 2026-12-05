@@ -472,7 +472,7 @@ function isBookingFromNewPatient(booking) {
   if (patient.createdFromBookingId) return patient.createdFromBookingId === booking.id;
   const bookingTime = Date.parse(booking.createdAt || "") || 0;
   const phone = normalizePhoneDigits(booking.phone);
-  if (!phone) return false;
+  if (!phone) return true;
   const earlierBooking = (state.bookings || []).some(
     (b) =>
       b.id !== booking.id &&
