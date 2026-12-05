@@ -1427,6 +1427,21 @@ textarea:focus {
   font-weight: 700;
 }
 
+.field-hint {
+  margin: 0.35rem 0 0;
+  color: #0f766e;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.field-hint.is-past {
+  color: #b91c1c;
+}
+
+.field-hint[hidden] {
+  display: none;
+}
+
 .form-summary-error {
   margin-top: 0.85rem;
   padding: 0.85rem 1rem;
