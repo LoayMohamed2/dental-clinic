@@ -1101,4 +1101,18 @@ subscribeClinicSync(() => {
   }
 });
 
+// إظهار/إخفاء الإيميل وكلمة المرور في شاشة الدخول
+document.querySelectorAll(".sys-reveal-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const targetId = btn.dataset.reveal || "";
+    const field = targetId ? document.getElementById(targetId) : null;
+    if (!field) return;
+    const hiddenNow = field.type === "password" || field.type === "email";
+    field.type = hiddenNow ? "text" : targetId === "doctorPasswordInput" ? "password" : "email";
+    btn.setAttribute("aria-pressed", String(hiddenNow));
+    btn.setAttribute("aria-label", hiddenNow ? "إخفاء" : "إظهار");
+    btn.textContent = hiddenNow ? "🙈" : "👁️";
+  });
+});
+
 setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
