@@ -283,8 +283,30 @@
     });
   }
 
+  async function getRemotePatientsCount() {
+    try {
+      const res = await global.fetch(getSupabaseEndpoint("clinic_meta?id=eq.main&select=patients"), {
+        headers: getSupabaseHeaders(),
+      });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      const row = Array.isArray(rows) ? rows[0] : null;
+      if (!row || !Array.isArray(row.patients)) return 0;
+      return row.patients.length;
+    } catch {
+      return null;
+    }
+  }
+
   async function upsertRemoteMeta(branches, patients) {
     if (!isRemoteEnabled()) return;
+    // حماية: نسخة محلية فاضية ما تمسحش مرضى محفوظين في القاعدة
+    const incomingPatients = Array.isArray(patients) ? patients : [];
+    if (incomingPatients.length === 0) {
+      const remoteCount = await getRemotePatientsCount();
+      if (remoteCount === null) return;
+      if (remoteCount > 0) return;
+    }
     await global.fetch(getSupabaseEndpoint("clinic_meta"), {
       method: "POST",
       headers: getSupabaseHeaders({ Prefer: "resolution=merge-duplicates" }),
