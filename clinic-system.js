@@ -603,6 +603,31 @@ function bindBookingCardActions() {
   });
 }
 
+const statBookingsCard = document.getElementById("statBookingsCard");
+
+function jumpToTodayBookings() {
+  const section = document.getElementById("bookingsSection");
+  if (!section) return;
+  const todayKey = getTodayLocalDate();
+  dayExpandedState[todayKey] = true;
+  renderBookings();
+  const header = bookingsListEl?.querySelector(`[data-day-toggle="${todayKey}"]`);
+  const target = header ? header.closest(".sys-day-group") || header : section;
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (header) {
+    header.classList.add("is-jump-highlight");
+    window.setTimeout(() => header.classList.remove("is-jump-highlight"), 2200);
+  }
+}
+
+statBookingsCard?.addEventListener("click", jumpToTodayBookings);
+statBookingsCard?.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    jumpToTodayBookings();
+  }
+});
+
 function renderBookings() {
   if (!bookingsListEl) return;
   const allBookings = state.bookings || [];
