@@ -407,7 +407,11 @@ if (bookingForm) {
     const validName = isThreePartName(name);
     const validPhone = isValidElevenDigitPhone(phone);
     const validBranch = Boolean(branch);
-    const validDate = Boolean(appointmentDate);
+    const todayIso = window.ClinicStore?.getTodayLocalDate
+      ? window.ClinicStore.getTodayLocalDate()
+      : new Date().toISOString().slice(0, 10);
+    const dateIsPast = Boolean(appointmentDate) && appointmentDate < todayIso;
+    const validDate = Boolean(appointmentDate) && !dateIsPast;
     const validSlot = Boolean(preferredTime);
     const validService = !isOtherService || Boolean(serviceTyped);
 
@@ -415,7 +419,9 @@ if (bookingForm) {
     if (!validName) missingItems.push("الاسم ثلاثي بالكامل (3 أسماء على الأقل)");
     if (!validPhone) missingItems.push("رقم الموبايل مكوّن من 11 رقم");
     if (!validBranch) missingItems.push("اختيار الفرع / العيادة");
-    if (!validDate) missingItems.push("اختيار تاريخ الموعد");
+    if (!validDate) {
+      missingItems.push(dateIsPast ? "تاريخ الموعد لازم يكون النهاردة أو بعده" : "اختيار تاريخ الموعد");
+    }
     if (!validSlot) missingItems.push("اختيار الموعد المتاح (الساعة)");
     if (!validService) missingItems.push("كتابة الخدمة المطلوبة في خانة «أخرى»");
 
@@ -429,7 +435,12 @@ if (bookingForm) {
     if (branchErrorMsg) branchErrorMsg.hidden = validBranch;
 
     if (dateField) dateField.classList.toggle("input-error", !validDate);
-    if (dateErrorMsg) dateErrorMsg.hidden = validDate;
+    if (dateErrorMsg) {
+      dateErrorMsg.textContent = dateIsPast
+        ? "التاريخ اللي اخترته فات، اختر تاريخ من النهاردة أو بعده."
+        : "من فضلك اختر تاريخ الموعد.";
+      dateErrorMsg.hidden = validDate;
+    }
 
     if (serviceOtherInput) serviceOtherInput.classList.toggle("input-error", !validService);
     if (serviceOtherErrorMsg) serviceOtherErrorMsg.hidden = validService;
