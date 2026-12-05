@@ -950,3 +950,32 @@
 .sys-day-count {
   margin-inline-start: auto;
 }
+
+/* ---- حذف ملف المريض: آخر الملف ---- */
+.sys-danger-zone {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px dashed #e2e8f0;
+  text-align: center;
+}
+.sys-delete-patient-btn {
+  background: #fff;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.sys-delete-patient-btn:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.sys-danger-zone p {
+  margin: 0.45rem 0 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
