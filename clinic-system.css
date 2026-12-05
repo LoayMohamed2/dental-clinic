@@ -909,3 +909,44 @@
   gap: 0.75rem;
   margin-top: 0.85rem;
 }
+
+/* ---- هيدر اليوم: يتفتح ويتقفل ---- */
+.sys-day-header {
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  text-align: start;
+  transition: filter 0.15s ease;
+}
+.sys-day-header:hover {
+  filter: brightness(1.06);
+}
+.sys-day-header-past {
+  cursor: default;
+}
+.sys-day-header .sys-day-caret {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+  width: 1rem;
+  text-align: center;
+}
+.sys-day-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+.sys-day-body[hidden] {
+  display: none !important;
+}
+.sys-day-group {
+  margin-bottom: 1rem;
+}
+.sys-day-count {
+  margin-inline-start: auto;
+}
