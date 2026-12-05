@@ -557,6 +557,11 @@ function renderPatientList() {
   });
 }
 
+function confirmPermanentDelete(firstMessage, secondMessage) {
+  if (!window.confirm(firstMessage)) return false;
+  return window.confirm(secondMessage);
+}
+
 function renderPatientDetail() {
   const patient = state.patients.find((p) => p.id === selectedPatientId);
   if (!patient) {
@@ -905,8 +910,9 @@ function renderPatientDetail() {
       const visitIndex = Number(btn.getAttribute("data-visit-index"));
       const target = patient.visits[visitIndex];
       if (!target) return;
-      const ok = window.confirm(
-        `متأكد إنك عايز تحذف زيارة "${target.procedure}" بتاريخ ${target.date}؟ الحذف نهائي ومش هينفع ترجعه.`
+      const ok = confirmPermanentDelete(
+        `متأكد إنك عايز تحذف زيارة "${target.procedure}" بتاريخ ${target.date}؟`,
+        `تأكيد أخير: زيارة "${target.procedure}" بتاريخ ${target.date} هتتمسح نهائي ومش هينفع ترجعها. متأكد؟`
       );
       if (!ok) return;
       patient.visits.splice(visitIndex, 1);
@@ -916,8 +922,9 @@ function renderPatientDetail() {
   });
 
   document.getElementById("deletePatientBtn")?.addEventListener("click", () => {
-    const ok = window.confirm(
-      `متأكد إنك عايز تحذف ملف المريض "${patient.name}"؟ كل زياراته وخططه هتتمسح نهائي ومش هينفع ترجعها.`
+    const ok = confirmPermanentDelete(
+      `متأكد إنك عايز تحذف ملف المريض "${patient.name}"؟ كل زياراته وخططه هتتمسح نهائي.`,
+      `تأكيد أخير: ملف "${patient.name}" وكل زياراته هيتمسحوا نهائي ومش هينفع ترجعهم. متأكد إنك عايز تكمل؟`
     );
     if (!ok) return;
     state.patients = state.patients.filter((p) => p.id !== patient.id);
