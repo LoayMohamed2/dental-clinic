@@ -1605,3 +1605,20 @@ textarea:focus {
     font-size: 1.75rem;
   }
 }
+
+/* ---- خدمة أخرى (كتابة يدوية) ---- */
+.service-other-input {
+  margin-top: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--border, #d7e3e8);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: #fff;
+}
+.service-other-input:focus {
+  outline: none;
+  border-color: var(--accent, #0e7490);
+  box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.12);
+}
