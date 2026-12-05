@@ -448,13 +448,47 @@ function setBookingDone(bookingId, isDone) {
   const booking = (state.bookings || []).find((b) => b.id === bookingId);
   if (!booking) return;
   booking.doneAt = isDone ? new Date().toISOString() : null;
+
+  ensurePatientsForBookings();
+  const patient =
+    (booking.patientId && state.patients.find((p) => p.id === booking.patientId)) ||
+    findPatientByPhone(booking.phone);
+
+  let visitLogged = false;
+  if (patient) {
+    patient.visits = Array.isArray(patient.visits) ? patient.visits : [];
+    if (isDone) {
+      const alreadyLogged = patient.visits.some((v) => v.bookingId === booking.id);
+      if (!alreadyLogged) {
+        patient.visits.unshift({
+          id: `v_${Date.now()}`,
+          date: getTodayLocalDate(),
+          branch: booking.branch || patient.homeBranch || "",
+          procedure: booking.service || "كشف واستشارة",
+          tooth: "",
+          notes: "زيارة مسجلة تلقائياً من المواعيد",
+          restrictions: "",
+          bookingId: booking.id,
+        });
+        visitLogged = true;
+      }
+    } else {
+      patient.visits = patient.visits.filter((v) => v.bookingId !== booking.id);
+    }
+  }
+
   saveState(isDone ? "booking_done" : "booking_undone", { bookingId });
   renderAll();
-  showLiveBookingToast(
-    isDone
-      ? `✅ تم تسجيل زيارة ${booking.name}، والموعد اتنقل لقسم «المواعيد المنتهية».`
-      : `↩️ رجعنا موعد ${booking.name} لقائمة المواعيد.`
-  );
+
+  if (isDone) {
+    showLiveBookingToast(
+      visitLogged
+        ? `✅ تم الكشف، والموعد اتنقل لـ«المواعيد المنتهية»، واتسجلت زيارة في ملف ${booking.name}.`
+        : `✅ الموعد اتنقل لـ«المواعيد المنتهية» (الزيارة مسجلة بالفعل في ملف ${booking.name}).`
+    );
+  } else {
+    showLiveBookingToast(`↩️ رجعنا موعد ${booking.name} لقائمة المواعيد، وشلنا الزيارة اللي اتسجلت أوتوماتيك.`);
+  }
 }
 
 function bindBookingCardActions() {
