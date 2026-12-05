@@ -70,7 +70,6 @@ const statBookings = document.getElementById("statBookings");
 const statBranches = document.getElementById("statBranches");
 const statPatients = document.getElementById("statPatients");
 const statVisits = document.getElementById("statVisits");
-const statUpcoming = document.getElementById("statUpcoming");
 const statDoneToday = document.getElementById("statDoneToday");
 const statDoneTodayLabel = document.getElementById("statDoneTodayLabel");
 const pendingBookingsBadge = document.getElementById("pendingBookingsBadge");
@@ -306,12 +305,10 @@ function renderStats() {
   const bookings = state.bookings || [];
   const pendingCount = bookings.filter((b) => b.status !== "confirmed" && !b.doneAt).length;
   const totalVisits = state.patients.reduce((acc, p) => acc + p.visits.length, 0);
-  const upcomingCount = state.patients.filter((p) => p.nextPlan?.action).length;
   if (statBookings) statBookings.textContent = pendingCount;
   statBranches.textContent = state.branches.length;
   statPatients.textContent = state.patients.length;
   statVisits.textContent = totalVisits;
-  statUpcoming.textContent = upcomingCount;
 
   if (statDoneToday) {
     const todayKey = getTodayLocalDate();
