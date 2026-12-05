@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=9" />
-  <link rel="stylesheet" href="clinic-system.css?v=19" />
+  <link rel="stylesheet" href="clinic-system.css?v=20" />
   <style>
   </style>
 </head>
@@ -78,9 +78,10 @@
 
     <!-- Stats -->
     <section class="sys-stats" aria-label="إحصائيات النظام">
-      <div class="sys-stat-card sys-stat-highlight">
+      <div class="sys-stat-card sys-stat-highlight sys-stat-clickable" id="statBookingsCard" role="button" tabindex="0" aria-label="حجوزات جديدة — اضغط لعرض المواعيد">
         <span class="sys-stat-label">حجوزات جديدة</span>
         <strong id="statBookings">0</strong>
+        <span class="sys-stat-jump-hint">اضغط لعرض المواعيد ↓</span>
       </div>
       <div class="sys-stat-card">
         <span class="sys-stat-label">الفروع المرتبطة</span>
@@ -193,6 +194,6 @@
   </div>
 
   <script src="clinic-store.js?v=15"></script>
-  <script src="clinic-system.js?v=31"></script>
+  <script src="clinic-system.js?v=32"></script>
 </body>
 </html>
