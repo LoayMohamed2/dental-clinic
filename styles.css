@@ -1427,6 +1427,31 @@ textarea:focus {
   font-weight: 700;
 }
 
+.date-picker-row {
+  display: flex;
+  gap: 0.4rem;
+  direction: rtl;
+}
+
+.date-picker-row select {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.55rem 0.4rem;
+  border: 1px solid var(--border, #d9e2e6);
+  border-radius: 10px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.date-picker-row select:focus {
+  outline: none;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+}
+
 .field-hint {
   margin: 0.35rem 0 0;
   color: #0f766e;
