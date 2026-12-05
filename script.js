@@ -126,6 +126,22 @@ updateServicesDisplay();
 
 // اختيار خدمة من الكروت وتوجيه المستخدم لنموذج الحجز
 const serviceSelect = document.getElementById("serviceSelect");
+const serviceOtherInput = document.getElementById("serviceOtherInput");
+const serviceOtherErrorMsg = document.getElementById("serviceOtherErrorMsg");
+
+serviceSelect?.addEventListener("change", () => {
+  const isOther = serviceSelect.value === "__other__";
+  if (serviceOtherInput) {
+    serviceOtherInput.hidden = !isOther;
+    if (!isOther) {
+      serviceOtherInput.value = "";
+      serviceOtherInput.classList.remove("input-error");
+    } else {
+      serviceOtherInput.focus();
+    }
+  }
+  if (serviceOtherErrorMsg) serviceOtherErrorMsg.hidden = true;
+});
 const bookingSection = document.getElementById("booking");
 const patientNameInput = document.getElementById("patientName");
 
@@ -361,7 +377,9 @@ if (bookingForm) {
     const phone = normalizeElevenDigitPhone(phoneField.value);
     const branch = branchField ? branchField.value.trim() : "";
     const appointmentDate = dateField?.value || "";
-    const service = serviceSelect.value;
+    const isOtherService = serviceSelect.value === "__other__";
+    const serviceTyped = serviceOtherInput ? serviceOtherInput.value.trim() : "";
+    const service = isOtherService ? serviceTyped : serviceSelect.value;
     const preferredTime = timeField ? timeField.value.trim() : "";
     const notes = notesField.value.trim();
 
@@ -370,6 +388,7 @@ if (bookingForm) {
     const validBranch = Boolean(branch);
     const validDate = Boolean(appointmentDate);
     const validSlot = Boolean(preferredTime);
+    const validService = !isOtherService || Boolean(serviceTyped);
 
     const missingItems = [];
     if (!validName) missingItems.push("الاسم ثلاثي بالكامل (3 أسماء على الأقل)");
@@ -377,6 +396,7 @@ if (bookingForm) {
     if (!validBranch) missingItems.push("اختيار الفرع / العيادة");
     if (!validDate) missingItems.push("اختيار تاريخ الموعد");
     if (!validSlot) missingItems.push("اختيار الموعد المتاح (الساعة)");
+    if (!validService) missingItems.push("كتابة الخدمة المطلوبة في خانة «أخرى»");
 
     nameField.classList.toggle("input-error", !validName);
     if (nameErrorMsg) nameErrorMsg.hidden = validName;
@@ -390,6 +410,8 @@ if (bookingForm) {
     if (dateField) dateField.classList.toggle("input-error", !validDate);
     if (dateErrorMsg) dateErrorMsg.hidden = validDate;
 
+    if (serviceOtherInput) serviceOtherInput.classList.toggle("input-error", !validService);
+    if (serviceOtherErrorMsg) serviceOtherErrorMsg.hidden = validService;
     if (timeField) timeField.classList.toggle("input-error", !validSlot);
     if (slotErrorMsg) {
       slotErrorMsg.textContent = "من فضلك اختر موعداً متاحاً قبل تأكيد الحجز.";
@@ -482,7 +504,16 @@ if (bookingForm) {
     bookingForm.reset();
     if (branchField) branchField.value = "";
     if (dateField && appointmentDate) dateField.value = appointmentDate;
-    if (serviceSelect && service) serviceSelect.value = service;
+    if (serviceSelect) {
+      const serviceIsListed = [...serviceSelect.options].some((opt) => opt.value === service);
+      serviceSelect.value = serviceIsListed ? service : "";
+    }
+    if (serviceOtherInput) {
+      serviceOtherInput.value = "";
+      serviceOtherInput.hidden = true;
+      serviceOtherInput.classList.remove("input-error");
+    }
+    if (serviceOtherErrorMsg) serviceOtherErrorMsg.hidden = true;
     if (timeField) timeField.value = "";
     renderAvailableSlots();
     bookingResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
