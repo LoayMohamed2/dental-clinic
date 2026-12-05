@@ -794,3 +794,58 @@
   background: #b91c1c;
   color: #ffffff;
 }
+
+/* ---- المواعيد: تجميع بالمواعيد حسب اليوم والترتيب بالوقت ---- */
+.sys-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.6rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #0e7490 0%, #0891b2 100%);
+  color: #fff;
+  font-size: 0.95rem;
+}
+.sys-day-header strong {
+  font-weight: 700;
+}
+.sys-day-header span {
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+.sys-day-header-past {
+  background: #94a3b8;
+}
+#bookingsList > .sys-day-header:first-child,
+#bookingsList > .sys-day-header:first-of-type {
+  margin-top: 0.25rem;
+}
+.sys-booking-time-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: #ecfeff;
+  border: 1px solid #a5f3fc;
+  color: #0e7490;
+  font-weight: 700;
+  font-size: 0.9rem;
+  direction: rtl;
+}
+.sys-booking-item.confirmed .sys-booking-time-chip {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+.sys-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
