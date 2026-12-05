@@ -413,6 +413,8 @@ function ensurePatientsForBookings() {
         branch: nextBranch,
       },
       visits: [],
+      createdAt: booking.createdAt || new Date().toISOString(),
+      createdFromBookingId: booking.id,
     };
     state.patients.unshift(patient);
     booking.patientId = patient.id;
@@ -460,11 +462,32 @@ function formatArabicDayLabel(dateStr, todayStr, tomorrowStr) {
   return base;
 }
 
+function isBookingFromNewPatient(booking) {
+  if (!booking) return true;
+  const patient =
+    (booking.patientId && state.patients.find((p) => p.id === booking.patientId)) ||
+    findPatientByPhone(booking.phone);
+  if (!patient) return true;
+  if ((patient.visits || []).length > 0) return false;
+  if (patient.createdFromBookingId) return patient.createdFromBookingId === booking.id;
+  const bookingTime = Date.parse(booking.createdAt || "") || 0;
+  const phone = normalizePhoneDigits(booking.phone);
+  if (!phone) return false;
+  const earlierBooking = (state.bookings || []).some(
+    (b) =>
+      b.id !== booking.id &&
+      normalizePhoneDigits(b.phone) === phone &&
+      (Date.parse(b.createdAt || "") || 0) < bookingTime
+  );
+  return !earlierBooking;
+}
+
 function bookingCardHtml(b) {
   const isConfirmed = b.status === "confirmed";
   const existingPatient =
     (b.patientId && state.patients.find((p) => p.id === b.patientId)) ||
     findPatientByPhone(b.phone);
+  const patientIsNew = isBookingFromNewPatient(b);
   const bookingDateLabel = b.appointmentDate || (b.createdAt ? b.createdAt.slice(0, 10) : "غير محدد");
   const waConfirmLines = [
     `مرحباً أ/ ${b.name} 👋`,
@@ -487,13 +510,9 @@ function bookingCardHtml(b) {
               <strong>${escapeHtml(String(b.name || "").trim() || "بدون اسم")}</strong>
               <span class="sys-branch-tag">${escapeHtml(b.branch)}</span>
               <span class="sys-status-badge ${isConfirmed ? "confirmed" : "pending"}">
-                ${isConfirmed ? "✓ في ملف المريض" : "🆕 حجز جديد"}
+                ${isConfirmed ? "✓ في ملف المريض" : patientIsNew ? "🆕 حجز جديد" : "🔁 إعادة كشف"}
               </span>
-              ${
-                existingPatient
-                  ? `<span class="sys-known-badge">ملف مسجل</span>`
-                  : `<span class="sys-known-badge">مريض جديد</span>`
-              }
+              ${patientIsNew ? "" : `<span class="sys-known-badge">ملف مسجل</span>`}
               ${b.doneAt ? `<span class="sys-done-badge">✅ تم الكشف</span>` : ""}
             </div>
             <div class="sys-booking-meta">
