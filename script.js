@@ -170,11 +170,55 @@ if (appointmentDateInput && window.ClinicStore) {
   appointmentDateInput.value = "";
 }
 
+const datePreviewEl = document.getElementById("datePreview");
+
+function normalizeAppointmentDate(raw) {
+  return window.ClinicStore?.normalizeDateValue
+    ? window.ClinicStore.normalizeDateValue(raw)
+    : String(raw || "").trim();
+}
+
+function formatArabicDate(iso) {
+  const value = String(iso || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const date = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat("ar-EG", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  } catch (error) {
+    return value;
+  }
+}
+
+function updateDatePreview() {
+  if (!datePreviewEl) return;
+  const iso = normalizeAppointmentDate(appointmentDateInput?.value || "");
+  const formatted = formatArabicDate(iso);
+  if (!formatted) {
+    datePreviewEl.hidden = true;
+    datePreviewEl.textContent = "";
+    datePreviewEl.classList.remove("is-past");
+    return;
+  }
+  const todayIso = window.ClinicStore?.getTodayLocalDate ? window.ClinicStore.getTodayLocalDate() : "";
+  const isToday = Boolean(todayIso) && iso === todayIso;
+  const isPast = Boolean(todayIso) && iso < todayIso;
+  datePreviewEl.hidden = false;
+  datePreviewEl.classList.toggle("is-past", isPast);
+  datePreviewEl.textContent = `الموعد: ${formatted}${isToday ? " (النهاردة)" : ""}${isPast ? " — التاريخ فات" : ""}`;
+}
+
 function renderAvailableSlots() {
   if (!preferredTimeSelect || !window.ClinicStore) return;
 
   const branch = branchSelect ? branchSelect.value : "";
-  const appointmentDate = appointmentDateInput?.value || "";
+  const appointmentDate = normalizeAppointmentDate(appointmentDateInput?.value || "");
 
   if (!appointmentDate) {
     if (slotsAvailabilityBadge) {
@@ -196,10 +240,12 @@ function renderAvailableSlots() {
   const todayStr = window.ClinicStore.getTodayLocalDate
     ? window.ClinicStore.getTodayLocalDate()
     : new Date().toISOString().slice(0, 10);
-  const nowMinutes = (() => {
-    const d = new Date();
-    return d.getHours() * 60 + d.getMinutes();
-  })();
+  const nowMinutes = window.ClinicStore?.getNowMinutesCairo
+    ? window.ClinicStore.getNowMinutesCairo()
+    : (() => {
+        const d = new Date();
+        return d.getHours() * 60 + d.getMinutes();
+      })();
   const slotStartMinutes = (value) => {
     const match = String(value || "").match(/(\d{1,2}):(\d{2})\s*(ص|م|am|pm)?/i);
     if (!match) return -1;
@@ -281,6 +327,7 @@ function syncBranchOptions() {
 
 syncBranchOptions();
 renderAvailableSlots();
+updateDatePreview();
 
 const nameErrorMsg = document.getElementById("nameErrorMsg");
 const phoneErrorMsg = document.getElementById("phoneErrorMsg");
@@ -340,9 +387,12 @@ branchSelect?.addEventListener("change", () => {
   hideSummaryErrorIfClean();
 });
 
+appointmentDateInput?.addEventListener("input", updateDatePreview);
+
 appointmentDateInput?.addEventListener("change", () => {
   appointmentDateInput.classList.remove("input-error");
   if (dateErrorMsg) dateErrorMsg.hidden = true;
+  updateDatePreview();
   if (preferredTimeSelect) preferredTimeSelect.value = "";
   if (slotErrorMsg) slotErrorMsg.hidden = true;
   renderAvailableSlots();
@@ -397,7 +447,14 @@ if (bookingForm) {
     const name = nameField.value.trim().replace(/\s+/g, " ");
     const phone = normalizeElevenDigitPhone(phoneField.value);
     const branch = branchField ? branchField.value.trim() : "";
-    const appointmentDate = dateField?.value || "";
+    const appointmentDate = normalizeAppointmentDate(dateField?.value || "");
+    if (dateField && appointmentDate && dateField.value !== appointmentDate) {
+      try {
+        dateField.value = appointmentDate;
+      } catch (error) {
+        /* نص مش تاريخ: بنكمل بالقيمة اللي طلعت من التحويل */
+      }
+    }
     const isOtherService = serviceSelect.value === "__other__";
     const serviceTyped = serviceOtherInput ? serviceOtherInput.value.trim() : "";
     const service = isOtherService ? serviceTyped : serviceSelect.value;
@@ -436,8 +493,9 @@ if (bookingForm) {
 
     if (dateField) dateField.classList.toggle("input-error", !validDate);
     if (dateErrorMsg) {
+      const pastDateText = formatArabicDate(appointmentDate);
       dateErrorMsg.textContent = dateIsPast
-        ? "التاريخ اللي اخترته فات، اختر تاريخ من النهاردة أو بعده."
+        ? `التاريخ اللي اخترته فات${pastDateText ? ` (${pastDateText})` : ""}، اختر تاريخ من النهاردة أو بعده.`
         : "من فضلك اختر تاريخ الموعد.";
       dateErrorMsg.hidden = validDate;
     }
