@@ -77,7 +77,24 @@
   display: flex;
   gap: 0.6rem;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+/* كل أزرار الهيدر في صف واحد على الشاشات الكبيرة */
+.sys-body .nav-inner {
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+
+.sys-body .nav-inner .brand {
+  min-width: 0;
+}
+
+.sys-body .nav-inner .brand-name,
+.sys-body .nav-inner .brand-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sys-import-label {
@@ -736,4 +753,44 @@
   .sys-lock-btn {
     margin-inline-start: 0;
   }
+
+  .sys-body .nav-inner {
+    flex-wrap: wrap;
+  }
+
+  .sys-header-actions {
+    flex-wrap: wrap;
+  }
+
+  .sys-body .nav-inner .brand-name,
+  .sys-body .nav-inner .brand-sub {
+    white-space: normal;
+    overflow: visible;
+  }
+}
+
+.sys-visit-head-side {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.sys-visit-delete {
+  border: 1px solid #fecaca;
+  background: #fff5f5;
+  color: #b91c1c;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sys-visit-delete:hover {
+  background: #b91c1c;
+  color: #ffffff;
 }
