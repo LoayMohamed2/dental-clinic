@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=9" />
-  <link rel="stylesheet" href="clinic-system.css?v=16" />
+  <link rel="stylesheet" href="clinic-system.css?v=17" />
   <style>
   </style>
 </head>
@@ -93,6 +93,10 @@
       <div class="sys-stat-card">
         <span class="sys-stat-label">الزيارات المسجلة</span>
         <strong id="statVisits">0</strong>
+      </div>
+      <div class="sys-stat-card sys-stat-done-today">
+        <span class="sys-stat-label" id="statDoneTodayLabel">كشوفات النهارده</span>
+        <strong id="statDoneToday">0</strong>
       </div>
       <div class="sys-stat-card">
         <span class="sys-stat-label">مواعيد جاية محددة</span>
@@ -184,6 +188,6 @@
   </div>
 
   <script src="clinic-store.js?v=13"></script>
-  <script src="clinic-system.js?v=25"></script>
+  <script src="clinic-system.js?v=26"></script>
 </body>
 </html>
