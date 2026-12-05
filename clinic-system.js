@@ -90,7 +90,6 @@ const toggleNewPatientBtn = document.getElementById("toggleNewPatientBtn");
 const cancelNewPatientBtn = document.getElementById("cancelNewPatientBtn");
 const newPatientForm = document.getElementById("newPatientForm");
 const exportDataBtn = document.getElementById("exportDataBtn");
-const importDataInput = document.getElementById("importDataInput");
 
 function escapeHtml(text = "") {
   return String(text)
@@ -598,7 +597,7 @@ function renderPatientDetail() {
 
   const visitsHtml = patient.visits.length
     ? patient.visits
-        .map((v) => {
+        .map((v, visitIndex) => {
           const noteText = v.notes ? escapeHtml(v.notes) : "لا توجد ملاحظات";
           const restrictionText = v.restrictions ? escapeHtml(v.restrictions) : "لا يوجد";
           const hasRestriction = Boolean(v.restrictions && v.restrictions.trim());
@@ -607,9 +606,10 @@ function renderPatientDetail() {
           <div class="sys-visit-item">
             <div class="sys-visit-head">
               <strong>${escapeHtml(v.procedure)}</strong>
-              <div>
-                <span class="sys-branch-tag">${escapeHtml(v.branch)}</span>
+              <div class="sys-visit-head-side">
+                ${v.branch ? `<span class="sys-branch-tag">${escapeHtml(v.branch)}</span>` : ""}
                 <small style="margin-right:8px;color:#526770;">📅 ${escapeHtml(v.date)}</small>
+                <button type="button" class="sys-visit-delete" data-visit-index="${visitIndex}" title="حذف الزيارة دي" aria-label="حذف الزيارة">🗑️ حذف</button>
               </div>
             </div>
             ${v.tooth ? `<div class="sys-visit-tooth">🦷 السن/المكان: ${escapeHtml(v.tooth)}</div>` : ""}
@@ -900,6 +900,21 @@ function renderPatientDetail() {
     renderAll();
   });
 
+  patientDetailArea.querySelectorAll("[data-visit-index]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const visitIndex = Number(btn.getAttribute("data-visit-index"));
+      const target = patient.visits[visitIndex];
+      if (!target) return;
+      const ok = window.confirm(
+        `متأكد إنك عايز تحذف زيارة "${target.procedure}" بتاريخ ${target.date}؟ الحذف نهائي ومش هينفع ترجعه.`
+      );
+      if (!ok) return;
+      patient.visits.splice(visitIndex, 1);
+      saveState("visit_deleted", { patientId: patient.id, visitId: target.id || "" });
+      renderAll();
+    });
+  });
+
   document.getElementById("deletePatientBtn")?.addEventListener("click", () => {
     state.patients = state.patients.filter((p) => p.id !== patient.id);
     selectedPatientId = state.patients[0]?.id || null;
@@ -965,35 +980,213 @@ bookingFilterPills?.querySelectorAll("[data-booking-filter]").forEach((btn) => {
 // Search
 patientSearchEl?.addEventListener("input", renderPatientList);
 
-// Export / Import JSON
+// تصدير نسخة Excel مفهومة (.xlsx)
+const XLSX_CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function xlsxCrc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) {
+    crc = XLSX_CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function xlsxZip(files) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  files.forEach((file) => {
+    const nameBytes = encoder.encode(file.name);
+    const data = file.data;
+    const crc = xlsxCrc32(data);
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x0021, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    parts.push(local, data);
+
+    const dir = new Uint8Array(46 + nameBytes.length);
+    const dv = new DataView(dir.buffer);
+    dv.setUint32(0, 0x02014b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 20, true);
+    dv.setUint16(8, 0x0800, true);
+    dv.setUint16(10, 0, true);
+    dv.setUint16(12, 0, true);
+    dv.setUint16(14, 0x0021, true);
+    dv.setUint32(16, crc, true);
+    dv.setUint32(20, data.length, true);
+    dv.setUint32(24, data.length, true);
+    dv.setUint16(28, nameBytes.length, true);
+    dv.setUint16(30, 0, true);
+    dv.setUint16(32, 0, true);
+    dv.setUint16(34, 0, true);
+    dv.setUint16(36, 0, true);
+    dv.setUint32(38, 0, true);
+    dv.setUint32(42, offset, true);
+    dir.set(nameBytes, 46);
+    central.push(dir);
+    offset += local.length + data.length;
+  });
+  const centralSize = central.reduce((sum, item) => sum + item.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  const out = new Uint8Array(offset + centralSize + 22);
+  let cursor = 0;
+  parts.concat(central).forEach((chunk) => {
+    out.set(chunk, cursor);
+    cursor += chunk.length;
+  });
+  out.set(end, cursor);
+  return out;
+}
+
+function xlsxEscape(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function xlsxColumn(index) {
+  let name = "";
+  let n = index + 1;
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    name = String.fromCharCode(65 + rem) + name;
+    n = Math.floor((n - 1) / 26);
+  }
+  return name;
+}
+
+function xlsxSheet(rows, widths) {
+  const cols = widths && widths.length
+    ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
+    : "";
+  const body = rows
+    .map((row, rowIndex) => {
+      const cells = row
+        .map((cell, colIndex) => {
+          const ref = `${xlsxColumn(colIndex)}${rowIndex + 1}`;
+          if (cell && typeof cell === "object" && typeof cell.n === "number") {
+            return `<c r="${ref}"><v>${cell.n}</v></c>`;
+          }
+          const text = xlsxEscape(cell);
+          if (!text) return "";
+          return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${text}</t></is></c>`;
+        })
+        .join("");
+      return `<row r="${rowIndex + 1}">${cells}</row>`;
+    })
+    .join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>${cols}<sheetData>${body}</sheetData></worksheet>`;
+}
+
+function buildClinicWorkbook() {
+  const encoder = new TextEncoder();
+  const patients = Array.isArray(state.patients) ? state.patients : [];
+  const bookings = Array.isArray(state.bookings) ? state.bookings : [];
+
+  const patientRows = [
+    ["الاسم", "الموبايل", "الفرع", "عدد الزيارات", "آخر زيارة", "الخطة القادمة", "تاريخ الخطة القادمة", "فرع الخطة", "ملاحظات طبية"],
+    ...patients.map((p) => [
+      p.name || "",
+      p.phone || "",
+      p.homeBranch || "",
+      { n: (p.visits || []).length },
+      (p.visits && p.visits[0] && p.visits[0].date) || "",
+      (p.nextPlan && p.nextPlan.action) || "",
+      (p.nextPlan && p.nextPlan.date) || "",
+      (p.nextPlan && p.nextPlan.branch) || "",
+      p.medicalNotes || "",
+    ]),
+  ];
+
+  const bookingRows = [
+    ["الاسم", "الموبايل", "الفرع", "التاريخ", "الميعاد", "الخدمة", "الحالة", "ملاحظات"],
+    ...bookings.map((b) => [
+      b.name || "",
+      b.phone || "",
+      b.branch || "",
+      b.appointmentDate || "",
+      b.preferredTime || "",
+      b.service || "",
+      b.status === "confirmed" ? "مؤكد" : "جديد",
+      b.notes || "",
+    ]),
+  ];
+
+  const files = [
+    {
+      name: "[Content_Types].xml",
+      data: encoder.encode(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`
+      ),
+    },
+    {
+      name: "_rels/.rels",
+      data: encoder.encode(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+      ),
+    },
+    {
+      name: "xl/workbook.xml",
+      data: encoder.encode(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="المرضى" sheetId="1" r:id="rId1"/><sheet name="الحجوزات" sheetId="2" r:id="rId2"/></sheets></workbook>`
+      ),
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      data: encoder.encode(
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>`
+      ),
+    },
+    { name: "xl/worksheets/sheet1.xml", data: encoder.encode(xlsxSheet(patientRows, [24, 16, 16, 12, 14, 30, 16, 16, 40])) },
+    { name: "xl/worksheets/sheet2.xml", data: encoder.encode(xlsxSheet(bookingRows, [24, 16, 16, 14, 12, 30, 10, 36])) },
+  ];
+
+  return xlsxZip(files);
+}
+
 exportDataBtn?.addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const bytes = buildClinicWorkbook();
+  const blob = new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `clinic-patients-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `clinic-patients-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
-});
-
-importDataInput?.addEventListener("change", (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const imported = JSON.parse(String(reader.result));
-      if (Array.isArray(imported.branches) && Array.isArray(imported.patients)) {
-        state = normalizeStateShape(imported);
-        selectedPatientId = state.patients[0]?.id || null;
-        saveState("import");
-        renderAll();
-      }
-    } catch {
-      // ignore invalid JSON file
-    }
-  };
-  reader.readAsText(file);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 function renderAll() {
