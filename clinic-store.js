@@ -166,6 +166,7 @@
   }
 
   const DOCTOR_TOKEN_KEY = "clinic_doctor_access_token";
+  const SYNCED_FLAG_KEY = "dr_mostafa_remote_synced_v1";
 
   function getDoctorAccessToken() {
     try {
@@ -303,9 +304,16 @@
     // حماية: نسخة محلية فاضية ما تمسحش مرضى محفوظين في القاعدة
     const incomingPatients = Array.isArray(patients) ? patients : [];
     if (incomingPatients.length === 0) {
-      const remoteCount = await getRemotePatientsCount();
-      if (remoteCount === null) return;
-      if (remoteCount > 0) return;
+      let syncedBefore = false;
+      try {
+        syncedBefore = global.localStorage.getItem(SYNCED_FLAG_KEY) === "1";
+      } catch {
+        syncedBefore = false;
+      }
+      if (!syncedBefore) {
+        const remoteCount = await getRemotePatientsCount();
+        if (remoteCount === null || remoteCount > 0) return;
+      }
     }
     await global.fetch(getSupabaseEndpoint("clinic_meta"), {
       method: "POST",
@@ -353,6 +361,13 @@
         let branches = cloneDefaultData().branches;
         let patients = cloneDefaultData().patients;
 
+        if (isDoctor && Array.isArray(remoteMetaRows) && remoteMetaRows.length > 0) {
+          try {
+            global.localStorage.setItem(SYNCED_FLAG_KEY, "1");
+          } catch {
+            // ignore storage errors
+          }
+        }
         if (Array.isArray(remoteMetaRows) && remoteMetaRows.length > 0) {
           const row = remoteMetaRows[0];
           if (Array.isArray(row.branches) && row.branches.length) branches = row.branches;
