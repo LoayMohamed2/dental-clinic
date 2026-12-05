@@ -19,17 +19,23 @@
   <!-- Doctor Auth Gate -->
   <div class="sys-auth-gate" id="doctorAuthGate">
     <div class="sys-auth-card">
-      <div class="sys-auth-icon">🔒</div>
+      <div class="sys-auth-icon"><img src="assets/dr-mostafa.jpg" alt="د. مصطفى محمد" /></div>
       <h1>لوحة تحكم د. مصطفى محمد</h1>
       <p>هذه الصفحة مخصصة للطبيب وإدارة الفروع وسجلات المرضى فقط، ولا تظهر للمرضى.</p>
       <form id="doctorLoginForm">
         <div class="form-group">
           <label for="doctorEmailInput">إيميل الطبيب</label>
-          <input type="email" id="doctorEmailInput" placeholder="doctor@clinic.com" dir="ltr" autocomplete="username" />
+          <div class="sys-input-wrap">
+            <input type="email" id="doctorEmailInput" placeholder="doctor@clinic.com" dir="ltr" autocomplete="username" />
+            <button type="button" class="sys-reveal-btn" data-reveal="doctorEmailInput" aria-label="إظهار الإيميل" aria-pressed="false" title="إظهار/إخفاء الإيميل">👁️</button>
+          </div>
         </div>
         <div class="form-group">
           <label for="doctorPasswordInput">كلمة المرور</label>
-          <input type="password" id="doctorPasswordInput" placeholder="••••••••" dir="ltr" autocomplete="current-password" />
+          <div class="sys-input-wrap">
+            <input type="password" id="doctorPasswordInput" placeholder="••••••••" dir="ltr" autocomplete="current-password" />
+            <button type="button" class="sys-reveal-btn" data-reveal="doctorPasswordInput" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار/إخفاء كلمة المرور">👁️</button>
+          </div>
         </div>
         <p class="sys-auth-error" id="authErrorMsg" hidden>بيانات الدخول غير صحيحة، حاول مرة أخرى.</p>
         <button type="submit" class="btn btn-primary btn-block">فتح لوحة التحكم 🔓</button>
