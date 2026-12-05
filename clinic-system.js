@@ -916,6 +916,10 @@ function renderPatientDetail() {
   });
 
   document.getElementById("deletePatientBtn")?.addEventListener("click", () => {
+    const ok = window.confirm(
+      `متأكد إنك عايز تحذف ملف المريض "${patient.name}"؟ كل زياراته وخططه هتتمسح نهائي ومش هينفع ترجعها.`
+    );
+    if (!ok) return;
     state.patients = state.patients.filter((p) => p.id !== patient.id);
     selectedPatientId = state.patients[0]?.id || null;
     saveState();
