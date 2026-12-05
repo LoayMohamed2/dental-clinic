@@ -249,6 +249,7 @@
       preferredTime: String(row.preferred_time || ""),
       notes: String(row.notes || ""),
       status: String(row.status || "pending"),
+      doneAt: row.done_at || null,
       patientId: row.patient_id || null,
       createdAt: row.created_at || new Date().toISOString(),
     };
@@ -265,6 +266,7 @@
       preferred_time: b.preferredTime,
       notes: b.notes || "",
       status: b.status || "pending",
+      done_at: b.doneAt || null,
       patient_id: b.patientId || null,
       created_at: b.createdAt || new Date().toISOString(),
     };
@@ -423,6 +425,16 @@
           ),
           upsertRemoteMeta(normalized.branches, normalized.patients),
         ]);
+      } else if ((reason === "booking_done" || reason === "booking_undone") && meta.bookingId) {
+        const booking = normalized.bookings.find((b) => b.id === meta.bookingId);
+        await global.fetch(
+          getSupabaseEndpoint(`clinic_bookings?id=eq.${encodeURIComponent(meta.bookingId)}`),
+          {
+            method: "PATCH",
+            headers: getSupabaseHeaders(),
+            body: JSON.stringify({ done_at: booking?.doneAt || null }),
+          }
+        );
       } else if (reason === "booking_deleted" && meta.bookingId) {
         await global.fetch(
           getSupabaseEndpoint(`clinic_bookings?id=eq.${encodeURIComponent(meta.bookingId)}`),
