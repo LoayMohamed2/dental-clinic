@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام ربط العيادات وسجل المرضى | د. مصطفى محمد</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦷</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="clinic-system.css?v=8" />
+  <style>
+    .sys-auth-divider { display:flex; align-items:center; gap:10px; margin:14px 0 10px; color:#7b8b8b; font-size:13px; }
+    .sys-auth-divider::before, .sys-auth-divider::after { content:""; flex:1; height:1px; background:#e2ecea; }
+  </style>
+</head>
+<body class="sys-body">
+  <!-- Doctor Auth Gate -->
+  <div class="sys-auth-gate" id="doctorAuthGate">
+    <div class="sys-auth-card">
+      <div class="sys-auth-icon"><img src="assets/dr-mostafa.jpg" alt="د. مصطفى محمد" /></div>
+      <h1>لوحة تحكم د. مصطفى محمد</h1>
+      <p>هذه الصفحة مخصصة للطبيب وإدارة الفروع وسجلات المرضى فقط، ولا تظهر للمرضى.</p>
+      <form id="doctorLoginForm">
+        <div class="form-group">
+          <label for="doctorEmailInput">إيميل الطبيب</label>
+          <div class="sys-input-wrap">
+            <input type="email" id="doctorEmailInput" placeholder="doctor@clinic.com" dir="ltr" autocomplete="username" />
+            <button type="button" class="sys-reveal-btn" data-reveal="doctorEmailInput" aria-label="إظهار الإيميل" aria-pressed="false" title="إظهار/إخفاء الإيميل">👁️</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="doctorPasswordInput">كلمة المرور</label>
+          <div class="sys-input-wrap">
+            <input type="password" id="doctorPasswordInput" placeholder="••••••••" dir="ltr" autocomplete="current-password" />
+            <button type="button" class="sys-reveal-btn" data-reveal="doctorPasswordInput" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار/إخفاء كلمة المرور">👁️</button>
+          </div>
+        </div>
+        <p class="sys-auth-error" id="authErrorMsg" hidden>بيانات الدخول غير صحيحة، حاول مرة أخرى.</p>
+        <button type="submit" class="btn btn-primary btn-block">فتح لوحة التحكم 🔓</button>
+        <div class="sys-auth-divider"><span>أو وضع التجربة المحلي</span></div>
+        <div class="form-group">
+          <label for="doctorPinInput">رمز دخول تجريبي (بدون قاعدة بيانات)</label>
+          <input type="password" id="doctorPinInput" placeholder="أدخل رمز المرور..." dir="ltr" />
+        </div>
+      </form>
+      <small class="sys-auth-hint">الدخول السحابي بيعتمد على Supabase Auth (إيميل + باسورد للطبيب) مع سياسات RLS — خطوات التفعيل في SALES-KIT.md. لو القاعدة مش متفعّلة، استخدم رمز التجربة <code>1234</code>.</small>
+    </div>
+  </div>
+
+  <div id="doctorAppShell" hidden>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon" aria-hidden="true">🦷</span>
+        <div>
+          <strong class="brand-name">لوحة د. مصطفى محمد (إدارة العيادات)</strong>
+          <small class="brand-sub">ربط الفروع ومتابعة خطط علاج المرضى</small>
+        </div>
+      </a>
+
+      <div class="sys-header-actions">
+        <button type="button" id="enableDesktopNotifyBtn" class="btn btn-outline btn-sm">🔔 تفعيل إشعارات الكمبيوتر</button>
+        <button type="button" id="exportDataBtn" class="btn btn-outline btn-sm">⬇️ تصدير نسخة</button>
+        <label for="importDataInput" class="btn btn-outline btn-sm sys-import-label">⬆️ استيراد نسخة</label>
+        <input type="file" id="importDataInput" accept="application/json" hidden />
+        <a href="index.html" class="btn btn-outline btn-sm">معاينة صفحة المريض</a>
+        <button type="button" id="lockPortalBtn" class="btn btn-primary btn-sm">🔒 قفل اللوحة</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container sys-main">
+    <!-- Notice -->
+    <div class="sys-notice">
+      <strong>💡 ملاحظة تقنية مهمة:</strong>
+      البيانات بتتحفظ محلياً في المتصفح وبتتزامن سحابياً ولحظياً بين الأجهزة عند تفعيل قاعدة بيانات Supabase (خطوات التفعيل في ملف SALES-KIT.md). وتقدر تنقل نسخة من البيانات بين الأجهزة بزر "تصدير/استيراد نسخة". أسماء وبيانات المرضى الموجودة حالياً بيانات تجريبية للعرض فقط.
+    </div>
+
+    <!-- Desktop Notification Prompt Banner (shown if permission is not granted yet) -->
+    <div class="sys-notify-banner" id="desktopNotifyBanner" hidden>
+      <div>
+        <strong>🔔 إشعارات سطح المكتب (برا على الكمبيوتر):</strong>
+        <span id="desktopNotifyStatusText">فعّل الإشعارات عشان يوصلك تنبيه فوري على الكمبيوتر أول ما أي مريض يحجز حتى لو المتصفح مصغّر.</span>
+      </div>
+      <button type="button" id="bannerEnableNotifyBtn" class="btn btn-primary btn-sm">تفعيل الإشعارات الآن</button>
+    </div>
+
+    <!-- Live Booking Toast (visible only after login) -->
+    <div class="sys-live-toast" id="liveBookingToast" hidden role="status" aria-live="polite"></div>
+
+    <!-- Stats -->
+    <section class="sys-stats" aria-label="إحصائيات النظام">
+      <div class="sys-stat-card sys-stat-highlight">
+        <span class="sys-stat-label">حجوزات جديدة</span>
+        <strong id="statBookings">0</strong>
+      </div>
+      <div class="sys-stat-card">
+        <span class="sys-stat-label">الفروع المرتبطة</span>
+        <strong id="statBranches">0</strong>
+      </div>
+      <div class="sys-stat-card">
+        <span class="sys-stat-label">إجمالي المرضى</span>
+        <strong id="statPatients">0</strong>
+      </div>
+      <div class="sys-stat-card">
+        <span class="sys-stat-label">الزيارات المسجلة</span>
+        <strong id="statVisits">0</strong>
+      </div>
+      <div class="sys-stat-card">
+        <span class="sys-stat-label">مواعيد جاية محددة</span>
+        <strong id="statUpcoming">0</strong>
+      </div>
+    </section>
+
+    <!-- Incoming Patient Bookings -->
+    <section class="sys-card sys-bookings-card" id="bookingsSection" aria-label="طلبات الحجز الواردة">
+      <div class="sys-bookings-head">
+        <div>
+          <div class="sys-bookings-title-row">
+            <h2>📥 طلبات الحجز الواردة من صفحة المرضى</h2>
+            <span class="sys-pending-count" id="pendingBookingsBadge">0 جديد</span>
+          </div>
+          <p>أي مريض يسجل حجزاً من الموقع يظهر هنا فوراً داخل لوحة الدكتور.</p>
+        </div>
+        <div class="service-filters sys-booking-filters" id="bookingFilterPills">
+          <button type="button" class="filter-pill active" data-booking-filter="all">الكل</button>
+          <button type="button" class="filter-pill" data-booking-filter="pending">قيد الانتظار</button>
+          <button type="button" class="filter-pill" data-booking-filter="confirmed">تم التأكيد</button>
+        </div>
+      </div>
+      <div class="sys-bookings-list" id="bookingsList"></div>
+    </section>
+
+    <!-- Branch Management -->
+    <section class="sys-card sys-branches-bar">
+      <div class="sys-branches-head">
+        <div>
+          <h2>🏥 الفروع والعيادات المرتبطة</h2>
+          <p>ابحث عن المريض من أي فرع وشوف كل اللي عمله قبل كده واللي هيعمله المرة الجاية.</p>
+        </div>
+        <form id="addBranchForm" class="sys-inline-form">
+          <input type="text" id="newBranchName" placeholder="اسم فرع جديد (مثلاً: فرع الشيخ زايد)" required />
+          <button type="submit" class="btn btn-primary btn-sm">+ إضافة عيادة</button>
+        </form>
+      </div>
+      <div class="service-filters sys-branch-pills" id="branchFilterPills"></div>
+    </section>
+
+    <!-- Main Workspace -->
+    <section class="sys-workspace">
+      <!-- Right: Patient List -->
+      <aside class="sys-card sys-sidebar">
+        <div class="sys-sidebar-top">
+          <h3>👥 سجل المرضى</h3>
+          <button type="button" id="toggleNewPatientBtn" class="btn btn-primary btn-sm">+ مريض جديد</button>
+        </div>
+
+        <!-- Add Patient Drawer -->
+        <form id="newPatientForm" class="sys-subform" hidden>
+          <h4>تسجيل مريض جديد</h4>
+          <div class="form-group">
+            <label for="npName">اسم المريض *</label>
+            <input type="text" id="npName" placeholder="الاسم ثلاثي" required />
+          </div>
+          <div class="form-group">
+            <label for="npPhone">رقم الموبايل *</label>
+            <input type="tel" id="npPhone" placeholder="01012345678" dir="ltr" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="npBranch">الفرع الأساسي</label>
+              <select id="npBranch"></select>
+            </div>
+            <div class="form-group">
+              <label for="npMedical">تنبيهات طبية</label>
+              <input type="text" id="npMedical" placeholder="حساسية، ضغط، سكر..." />
+            </div>
+          </div>
+          <div class="sys-subform-actions">
+            <button type="submit" class="btn btn-primary btn-sm">حفظ المريض</button>
+            <button type="button" id="cancelNewPatientBtn" class="btn btn-outline btn-sm">إلغاء</button>
+          </div>
+        </form>
+
+        <div class="form-group">
+          <input type="search" id="patientSearch" placeholder="🔍 ابحث بالاسم أو رقم الموبايل..." />
+        </div>
+
+        <div class="sys-patient-list" id="patientList"></div>
+      </aside>
+
+      <!-- Left: Selected Patient Details -->
+      <div class="sys-detail-area" id="patientDetailArea">
+        <div class="sys-card sys-empty-state">
+          <h3>اختر مريضاً من القائمة لعرض ملفه</h3>
+          <p>تقدر تشوف هنا كل زياراته في أي فرع، عمل إيه قبل كده، وهيعمل إيه المرة الجاية.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <script src="clinic-store.js?v=7"></script>
+  <script src="clinic-system.js?v=7"></script>
+</body>
+</html>
