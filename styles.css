@@ -1449,3 +1449,159 @@ textarea:focus {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ============================================================
+   آراء المرضى — عرض التقييمات وكتابة تقييم بالنجوم
+   ============================================================ */
+.reviews-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: -0.2rem 0 1.6rem;
+  color: var(--text-muted);
+}
+
+.reviews-summary[hidden] {
+  display: none;
+}
+
+.reviews-summary strong {
+  font-size: 1.55rem;
+  line-height: 1;
+  color: var(--primary-dark);
+}
+
+.reviews-summary .stars {
+  font-size: 1.05rem;
+}
+
+.reviews-summary small {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  letter-spacing: 1px;
+  color: #f59e0b;
+}
+
+.stars .star-off {
+  color: #d6e3e5;
+}
+
+.review-tag.review-tag-date {
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  font-weight: 600;
+}
+
+.review-form-card {
+  margin-top: 1.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.6rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.review-form-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.2rem;
+  color: var(--primary-dark);
+}
+
+.review-form-hint {
+  margin: 0 0 1.1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.form-label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 0.35rem;
+  color: var(--text);
+}
+
+.star-picker {
+  display: flex;
+  gap: 0.1rem;
+  direction: rtl;
+}
+
+.star-btn {
+  background: none;
+  border: none;
+  padding: 0 0.12rem;
+  font-family: inherit;
+  font-size: 2rem;
+  line-height: 1.1;
+  cursor: pointer;
+  color: #d6e3e5;
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.star-btn.is-active {
+  color: #f59e0b;
+}
+
+.star-btn:hover {
+  transform: scale(1.12);
+}
+
+.star-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.star-picker-hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.star-picker-hint.is-error {
+  color: #b91c1c;
+}
+
+.review-form-error,
+.review-success {
+  margin: 0.9rem 0 0;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.review-form-error {
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+  color: #991b1b;
+}
+
+.review-success {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.review-form-error[hidden],
+.review-success[hidden] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .review-form-card {
+    padding: 1.2rem;
+  }
+
+  .star-btn {
+    font-size: 1.75rem;
+  }
+}
