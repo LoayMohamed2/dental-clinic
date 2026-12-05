@@ -497,3 +497,343 @@ document.querySelectorAll(".faq-question").forEach((button) => {
     button.setAttribute("aria-expanded", String(isOpen));
   });
 });
+
+// ============================================================
+// آراء المرضى — إرسال تقييم بالنجوم وعرض التقييمات
+// التقييمات تتخزن في جدول clinic_reviews على Supabase وتظهر لكل الزوار
+// ============================================================
+(function initReviews() {
+  const grid = document.getElementById("reviewsGrid");
+  const form = document.getElementById("reviewForm");
+  if (!grid || !form) return;
+
+  const REVIEWS_TABLE = "clinic_reviews";
+  const LOCAL_REVIEWS_KEY = "dr_mostafa_reviews_v1";
+  const MAX_STARS = 5;
+  const MAX_CARDS = 9;
+
+  const summaryBox = document.getElementById("reviewsSummary");
+  const averageEl = document.getElementById("reviewsAverage");
+  const averageStarsEl = document.getElementById("reviewsAverageStars");
+  const countEl = document.getElementById("reviewsCount");
+
+  const nameInput = document.getElementById("reviewName");
+  const branchSelect = document.getElementById("reviewBranch");
+  const commentInput = document.getElementById("reviewComment");
+  const nameError = document.getElementById("reviewNameError");
+  const commentError = document.getElementById("reviewCommentError");
+  const starPicker = document.getElementById("starPicker");
+  const starHint = document.getElementById("starPickerHint");
+  const submitBtn = document.getElementById("reviewSubmitBtn");
+  const successBox = document.getElementById("reviewSuccess");
+  const formError = document.getElementById("reviewFormError");
+
+  const starButtons = Array.from(starPicker ? starPicker.querySelectorAll(".star-btn") : []);
+  let currentRating = 0;
+
+  const supabaseConfig =
+    (window.ClinicStore && window.ClinicStore.getSupabaseConfig
+      ? window.ClinicStore.getSupabaseConfig()
+      : null) || {};
+  const remoteUrl = String(supabaseConfig.url || "").trim().replace(/\/+$/, "");
+  const remoteKey = String(supabaseConfig.anonKey || "").trim();
+  const remoteEnabled = Boolean(remoteUrl && remoteKey);
+
+  function endpoint(query = "") {
+    return `${remoteUrl}/rest/v1/${REVIEWS_TABLE}${query}`;
+  }
+
+  function remoteHeaders(extra = {}) {
+    return Object.assign({ apikey: remoteKey, "Content-Type": "application/json" }, extra);
+  }
+
+  function formatReviewDate(value) {
+    const date = new Date(value || Date.now());
+    if (Number.isNaN(date.getTime())) return "";
+    try {
+      return date.toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+    } catch {
+      return "";
+    }
+  }
+
+  function clampRating(value) {
+    const rating = Math.round(Number(value) || 0);
+    return Math.min(MAX_STARS, Math.max(0, rating));
+  }
+
+  function buildStars(rating) {
+    const wrap = document.createElement("span");
+    wrap.className = "stars";
+    const filled = clampRating(rating);
+    wrap.setAttribute("aria-label", `${filled} من ${MAX_STARS} نجوم`);
+    for (let i = 1; i <= MAX_STARS; i += 1) {
+      const star = document.createElement("span");
+      star.textContent = "★";
+      if (i > filled) star.className = "star-off";
+      wrap.appendChild(star);
+    }
+    return wrap;
+  }
+
+  function buildCard(review) {
+    const card = document.createElement("article");
+    card.className = "review-card";
+
+    const top = document.createElement("div");
+    top.className = "review-top";
+    top.appendChild(buildStars(review.rating));
+
+    const tag = document.createElement("span");
+    tag.className = "review-tag review-tag-date";
+    tag.textContent = formatReviewDate(review.created_at || review.createdAt);
+    top.appendChild(tag);
+
+    const text = document.createElement("p");
+    text.textContent = `"${String(review.comment || "").trim()}"`;
+
+    const reviewer = document.createElement("div");
+    reviewer.className = "reviewer";
+    const nameEl = document.createElement("strong");
+    nameEl.textContent = String(review.name || "عميل").trim();
+    const branchEl = document.createElement("small");
+    branchEl.textContent = String(review.branch || "").trim() || "عميل العيادة";
+    reviewer.appendChild(nameEl);
+    reviewer.appendChild(branchEl);
+
+    card.appendChild(top);
+    card.appendChild(text);
+    card.appendChild(reviewer);
+    return card;
+  }
+
+  function renderReviews(reviews) {
+    const list = Array.isArray(reviews) ? reviews.filter((r) => r && r.comment) : [];
+    const samples = Array.from(grid.querySelectorAll("[data-sample-review]"));
+
+    if (!list.length) {
+      // مفيش تقييمات حقيقية — نسيب نماذج العرض زي ما هي
+      samples.forEach((el) => {
+        el.hidden = false;
+      });
+      if (summaryBox) summaryBox.hidden = true;
+      return;
+    }
+
+    samples.forEach((el) => el.remove());
+    grid.querySelectorAll("[data-real-review]").forEach((el) => el.remove());
+
+    const fragment = document.createDocumentFragment();
+    list.slice(0, MAX_CARDS).forEach((review) => {
+      const card = buildCard(review);
+      card.setAttribute("data-real-review", "");
+      fragment.appendChild(card);
+    });
+    grid.insertBefore(fragment, grid.firstChild);
+
+    const total = list.length;
+    const sum = list.reduce((acc, review) => acc + clampRating(review.rating), 0);
+    const average = sum / total;
+
+    if (summaryBox) {
+      summaryBox.hidden = false;
+      if (averageEl) averageEl.textContent = average.toFixed(1);
+      if (averageStarsEl) {
+        averageStarsEl.textContent = "";
+        averageStarsEl.setAttribute("aria-hidden", "true");
+        for (let i = 1; i <= MAX_STARS; i += 1) {
+          const star = document.createElement("span");
+          star.textContent = "★";
+          if (i > Math.round(average)) star.className = "star-off";
+          averageStarsEl.appendChild(star);
+        }
+      }
+      if (countEl) {
+        countEl.textContent =
+          total === 1 ? "بناءً على تقييم واحد" : `بناءً على ${total} تقييم`;
+      }
+    }
+  }
+
+  function readLocalReviews() {
+    try {
+      const raw = window.localStorage.getItem(LOCAL_REVIEWS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeLocalReview(review) {
+    try {
+      const list = readLocalReviews();
+      list.unshift(review);
+      window.localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(list.slice(0, 50)));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }
+
+  async function loadReviews() {
+    if (!remoteEnabled) {
+      renderReviews(readLocalReviews());
+      return;
+    }
+    try {
+      const res = await fetch(
+        endpoint("?select=id,name,branch,rating,comment,created_at&order=created_at.desc&limit=50"),
+        { headers: remoteHeaders() }
+      );
+      if (!res.ok) throw new Error("LOAD_FAILED");
+      const rows = await res.json();
+      renderReviews(rows);
+    } catch {
+      renderReviews(readLocalReviews());
+    }
+  }
+
+  function paintStars(value) {
+    starButtons.forEach((button) => {
+      const buttonValue = Number(button.dataset.value);
+      const active = buttonValue <= value;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-checked", String(buttonValue === currentRating));
+    });
+  }
+
+  function setRating(value) {
+    currentRating = clampRating(value);
+    paintStars(currentRating);
+    if (starHint) {
+      starHint.classList.remove("is-error");
+      starHint.textContent =
+        currentRating === 1 ? "اخترت نجمة واحدة" : `اخترت ${currentRating} من 5 نجوم`;
+    }
+  }
+
+  starButtons.forEach((button) => {
+    const value = Number(button.dataset.value);
+    button.addEventListener("click", () => setRating(value));
+    button.addEventListener("mouseenter", () => paintStars(value));
+    button.addEventListener("focus", () => paintStars(value));
+  });
+
+  if (starPicker) {
+    starPicker.addEventListener("mouseleave", () => paintStars(currentRating));
+    starPicker.addEventListener("focusout", (event) => {
+      if (!starPicker.contains(event.relatedTarget)) paintStars(currentRating);
+    });
+    starPicker.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        const step = event.key === "ArrowRight" ? 1 : -1;
+        const next = Math.min(MAX_STARS, Math.max(1, (currentRating || 0) + step));
+        setRating(next);
+      }
+    });
+  }
+
+  function clearErrors() {
+    if (nameError) nameError.hidden = true;
+    if (commentError) commentError.hidden = true;
+    if (formError) formError.hidden = true;
+    if (successBox) successBox.hidden = true;
+    if (nameInput) nameInput.classList.remove("input-error");
+    if (commentInput) commentInput.classList.remove("input-error");
+    if (starHint) starHint.classList.remove("is-error");
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    clearErrors();
+
+    const name = nameInput ? nameInput.value.trim() : "";
+    const branch = branchSelect ? branchSelect.value : "";
+    const comment = commentInput ? commentInput.value.trim() : "";
+
+    let valid = true;
+    if (name.length < 2) {
+      if (nameError) nameError.hidden = false;
+      if (nameInput) nameInput.classList.add("input-error");
+      valid = false;
+    }
+    if (comment.length < 10) {
+      if (commentError) commentError.hidden = false;
+      if (commentInput) commentInput.classList.add("input-error");
+      valid = false;
+    }
+    if (!currentRating) {
+      if (starHint) {
+        starHint.classList.add("is-error");
+        starHint.textContent = "من فضلك اختار عدد النجوم الأول";
+      }
+      valid = false;
+    }
+    if (!valid) return;
+
+    const review = {
+      id: `r_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      branch,
+      rating: currentRating,
+      comment,
+      created_at: new Date().toISOString(),
+    };
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جارٍ الإرسال...";
+    }
+
+    let saved = false;
+    if (remoteEnabled) {
+      try {
+        const res = await fetch(endpoint(), {
+          method: "POST",
+          headers: remoteHeaders({ Prefer: "return=representation" }),
+          body: JSON.stringify({
+            id: review.id,
+            name: review.name,
+            branch: review.branch || null,
+            rating: review.rating,
+            comment: review.comment,
+          }),
+        });
+        saved = res.ok;
+      } catch {
+        saved = false;
+      }
+    } else {
+      writeLocalReview(review);
+      saved = true;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "إرسال التقييم";
+    }
+
+    if (!saved) {
+      if (formError) formError.hidden = false;
+      return;
+    }
+
+    form.reset();
+    currentRating = 0;
+    paintStars(0);
+    if (starHint) starHint.textContent = "اضغط على النجوم واختار من 1 لـ 5";
+    if (successBox) {
+      successBox.hidden = false;
+      successBox.textContent = `✅ تم إرسال تقييمك (${review.rating} من 5 نجوم)، شكراً لك!`;
+    }
+
+    if (remoteEnabled) {
+      loadReviews();
+    } else {
+      renderReviews(readLocalReviews());
+    }
+  });
+
+  loadReviews();
+})();
