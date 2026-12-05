@@ -849,3 +849,8 @@
   gap: 0.5rem;
   align-items: center;
 }
+
+.sys-booking-time-chip {
+  width: fit-content;
+  align-self: flex-start;
+}
