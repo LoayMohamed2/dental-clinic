@@ -71,6 +71,8 @@ const statBranches = document.getElementById("statBranches");
 const statPatients = document.getElementById("statPatients");
 const statVisits = document.getElementById("statVisits");
 const statUpcoming = document.getElementById("statUpcoming");
+const statDoneToday = document.getElementById("statDoneToday");
+const statDoneTodayLabel = document.getElementById("statDoneTodayLabel");
 const pendingBookingsBadge = document.getElementById("pendingBookingsBadge");
 const bookingFilterPills = document.getElementById("bookingFilterPills");
 const bookingsListEl = document.getElementById("bookingsList");
@@ -310,6 +312,26 @@ function renderStats() {
   statPatients.textContent = state.patients.length;
   statVisits.textContent = totalVisits;
   statUpcoming.textContent = upcomingCount;
+
+  if (statDoneToday) {
+    const todayKey = getTodayLocalDate();
+    const localDateKey = (iso) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const doneTodayList = bookings.filter(
+      (b) =>
+        b.doneAt &&
+        localDateKey(b.doneAt) === todayKey &&
+        (activeBranchFilter === "all" || b.branch === activeBranchFilter)
+    );
+    statDoneToday.textContent = doneTodayList.length;
+    if (statDoneTodayLabel) {
+      statDoneTodayLabel.textContent =
+        activeBranchFilter === "all" ? "كشوفات النهارده" : `كشوفات النهارده — ${activeBranchFilter}`;
+    }
+  }
   updateDocumentTitle();
 }
 
@@ -1542,4 +1564,4 @@ setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
 
 if (ensurePatientsForBookings()) {
   saveState("booking_link");
-                }
+}
