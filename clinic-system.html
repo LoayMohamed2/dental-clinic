@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=9" />
-  <link rel="stylesheet" href="clinic-system.css?v=17" />
+  <link rel="stylesheet" href="clinic-system.css?v=18" />
   <style>
   </style>
 </head>
@@ -100,6 +100,15 @@
       </div>
     </section>
 
+    <!-- تفصيل كشوفات النهارده -->
+    <section class="sys-card sys-done-breakdown" id="doneTodayBreakdown" aria-label="تفصيل كشوفات النهارده">
+      <div class="sys-done-breakdown-head">
+        <strong id="doneTodayBreakdownTitle">تفصيل كشوفات النهارده</strong>
+        <span class="sys-done-breakdown-total" id="doneTodayBreakdownTotal">0 كشف</span>
+      </div>
+      <div class="sys-done-chips" id="doneTodayChips"></div>
+    </section>
+
     <!-- Incoming Patient Bookings -->
     <section class="sys-card sys-bookings-card" id="bookingsSection" aria-label="طلبات الحجز الواردة">
       <div class="sys-bookings-head">
@@ -184,6 +193,6 @@
   </div>
 
   <script src="clinic-store.js?v=13"></script>
-  <script src="clinic-system.js?v=27"></script>
+  <script src="clinic-system.js?v=28"></script>
 </body>
 </html>
