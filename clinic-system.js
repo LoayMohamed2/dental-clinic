@@ -72,6 +72,9 @@ const statPatients = document.getElementById("statPatients");
 const statVisits = document.getElementById("statVisits");
 const statDoneToday = document.getElementById("statDoneToday");
 const statDoneTodayLabel = document.getElementById("statDoneTodayLabel");
+const doneTodayBreakdownTitle = document.getElementById("doneTodayBreakdownTitle");
+const doneTodayBreakdownTotal = document.getElementById("doneTodayBreakdownTotal");
+const doneTodayChips = document.getElementById("doneTodayChips");
 const pendingBookingsBadge = document.getElementById("pendingBookingsBadge");
 const bookingFilterPills = document.getElementById("bookingFilterPills");
 const bookingsListEl = document.getElementById("bookingsList");
@@ -301,6 +304,26 @@ bannerEnableNotifyBtn?.addEventListener("click", () => {
   requestDesktopNotificationPermission({ sendTestIfGranted: true });
 });
 
+function renderDoneTodayBreakdown(doneTodayList) {
+  if (!doneTodayChips) return;
+  const counts = new Map();
+  doneTodayList.forEach((booking) => {
+    const name = (booking.service || "").trim() || "من غير خدمة محددة";
+    counts.set(name, (counts.get(name) || 0) + 1);
+  });
+  const rows = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ar"));
+  if (doneTodayBreakdownTitle) {
+    doneTodayBreakdownTitle.textContent =
+      activeBranchFilter === "all" ? "تفصيل كشوفات النهارده" : `تفصيل كشوفات النهارده — ${activeBranchFilter}`;
+  }
+  if (doneTodayBreakdownTotal) doneTodayBreakdownTotal.textContent = `${doneTodayList.length} كشف`;
+  doneTodayChips.innerHTML = rows.length
+    ? rows
+        .map(([name, count]) => `<span class="sys-done-chip">${escapeHtml(name)}<b>${count}</b></span>`)
+        .join("")
+    : '<span class="sys-done-empty">لسه محدش اتعلّم «تم الكشف» النهارده.</span>';
+}
+
 function renderStats() {
   const bookings = state.bookings || [];
   const pendingCount = bookings.filter((b) => b.status !== "confirmed" && !b.doneAt).length;
@@ -328,6 +351,7 @@ function renderStats() {
       statDoneTodayLabel.textContent =
         activeBranchFilter === "all" ? "كشوفات النهارده" : `كشوفات النهارده — ${activeBranchFilter}`;
     }
+    renderDoneTodayBreakdown(doneTodayList);
   }
   updateDocumentTitle();
 }
@@ -1561,4 +1585,4 @@ setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
 
 if (ensurePatientsForBookings()) {
   saveState("booking_link");
-}
+                                                }
