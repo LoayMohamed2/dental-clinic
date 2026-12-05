@@ -289,59 +289,61 @@ function showLiveBookingToast(message) {
   }, 7000);
 }
 
-function confirmBooking(bookingId) {
+function deleteBooking(bookingId) {
   const booking = (state.bookings || []).find((b) => b.id === bookingId);
-  if (!booking) return;
+  const label = booking
+    ? `${booking.name} — ${booking.appointmentDate || ""} ${booking.preferredTime || ""}`.trim()
+    : "";
+  const ok = confirmPermanentDelete(
+    `متأكد إنك عايز تحذف حجز "${label}"؟`,
+    "تأكيد أخير: الحجز هيتشال من اللوحة نهائي ومش هينفع ترجعه. متأكد؟"
+  );
+  if (!ok) return;
+  state.bookings = (state.bookings || []).filter((b) => b.id !== bookingId);
+  saveState("booking_deleted", { bookingId });
+  renderAll();
+}
 
-  let patient =
-    (booking.patientId && state.patients.find((p) => p.id === booking.patientId)) ||
-    findPatientByPhone(booking.phone);
-
-  const nextAction = booking.service || "كشف واستشارة";
-  const nextBranch = booking.branch || state.branches[0] || "";
-  const nextDate = booking.appointmentDate || "";
-  const nextTime = booking.preferredTime || "";
-
-  if (!patient) {
-    patient = {
-      id: `p_${Date.now()}`,
+function ensurePatientsForBookings() {
+  const bookings = state.bookings || [];
+  if (!bookings.length) return false;
+  let changed = false;
+  bookings.forEach((booking) => {
+    const existing =
+      (booking.patientId && state.patients.find((p) => p.id === booking.patientId)) ||
+      findPatientByPhone(booking.phone);
+    if (existing) {
+      if (booking.patientId !== existing.id) {
+        booking.patientId = existing.id;
+        changed = true;
+      }
+      return;
+    }
+    const nextBranch = booking.branch || state.branches[0] || "";
+    const patient = {
+      id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: booking.name,
       phone: booking.phone,
       homeBranch: nextBranch,
       medicalNotes: booking.notes ? `ملاحظات الحجز: ${booking.notes}` : "",
       nextPlan: {
-        action: nextAction,
-        date: nextDate,
-        time: nextTime,
+        action: booking.service || "كشف واستشارة",
+        date: booking.appointmentDate || "",
+        time: booking.preferredTime || "",
         branch: nextBranch,
       },
       visits: [],
     };
     state.patients.unshift(patient);
-  } else {
-    patient.nextPlan = {
-      action: nextAction,
-      date: nextDate || patient.nextPlan?.date || "",
-      time: nextTime || patient.nextPlan?.time || "",
-      branch: nextBranch || patient.homeBranch,
-    };
-    if (!patient.medicalNotes && booking.notes) {
-      patient.medicalNotes = `ملاحظات الحجز: ${booking.notes}`;
-    }
-  }
-
-  booking.status = "confirmed";
-  booking.patientId = patient.id;
-  selectedPatientId = patient.id;
-
-  saveState("booking_confirmed", { bookingId });
-  renderAll();
-  patientDetailArea?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    booking.patientId = patient.id;
+    changed = true;
+  });
+  return changed;
 }
 
-function deleteBooking(bookingId) {
-  state.bookings = (state.bookings || []).filter((b) => b.id !== bookingId);
-  saveState("booking_deleted", { bookingId });
+function autoLinkBookings() {
+  if (!ensurePatientsForBookings()) return;
+  saveState("booking_link");
   renderAll();
 }
 
@@ -402,7 +404,7 @@ function renderBookings() {
               <strong>${escapeHtml(b.name)}</strong>
               <span class="sys-branch-tag">${escapeHtml(b.branch)}</span>
               <span class="sys-status-badge ${isConfirmed ? "confirmed" : "pending"}">
-                ${isConfirmed ? "✓ تم التأكيد" : "طلب جديد"}
+                ${isConfirmed ? "✓ في ملف المريض" : "🆕 حجز جديد"}
               </span>
               ${
                 existingPatient
@@ -421,13 +423,11 @@ function renderBookings() {
           </div>
           <div class="sys-booking-actions">
             ${
-              isConfirmed && existingPatient
+              existingPatient
                 ? `<button type="button" class="btn btn-outline btn-sm" data-open-booking-patient="${escapeHtml(
                     existingPatient.id
                   )}">👤 فتح ملف المريض</button>`
-                : `<button type="button" class="btn btn-primary btn-sm" data-confirm-booking="${escapeHtml(
-                    b.id
-                  )}">✅ تأكيد وإضافة لملف المريض</button>`
+                : ""
             }
             <a href="${waConfirmHref}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm">
               📲 واتساب
@@ -440,10 +440,6 @@ function renderBookings() {
       `;
     })
     .join("");
-
-  bookingsListEl.querySelectorAll("[data-confirm-booking]").forEach((btn) => {
-    btn.addEventListener("click", () => confirmBooking(btn.dataset.confirmBooking));
-  });
 
   bookingsListEl.querySelectorAll("[data-open-booking-patient]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1251,6 +1247,7 @@ doctorLoginForm?.addEventListener("submit", async (e) => {
         if (!state.patients.some((p) => p.id === selectedPatientId)) {
           selectedPatientId = state.patients[0]?.id || null;
         }
+        if (ensurePatientsForBookings()) saveState("booking_link");
         if (doctorAppShell && !doctorAppShell.hidden) renderAll();
       })
       .catch(() => {});
@@ -1293,6 +1290,9 @@ subscribeClinicSync(() => {
   );
 
   state = nextState;
+  if (ensurePatientsForBookings()) {
+    saveState("booking_link");
+  }
   if (!state.patients.some((p) => p.id === selectedPatientId)) {
     selectedPatientId = state.patients[0]?.id || null;
   }
@@ -1325,3 +1325,7 @@ document.querySelectorAll(".sys-reveal-btn").forEach((btn) => {
 });
 
 setPortalUnlocked(sessionStorage.getItem(AUTH_SESSION_KEY) === "1");
+
+if (ensurePatientsForBookings()) {
+  saveState("booking_link");
+}
